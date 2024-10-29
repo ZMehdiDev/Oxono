@@ -15,6 +15,15 @@ public class Drawing {
         this.shapes = new ArrayList<>();
     }
 
+    @Override
+    public String toString() {
+        return "Drawing{" +
+                "width=" + width +
+                ", height=" + height +
+                ", shapes=" + shapes +
+                '}';
+    }
+
     private void add(Shape shape){
         shapes.add(shape);
     }

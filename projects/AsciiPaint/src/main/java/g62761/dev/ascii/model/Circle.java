@@ -14,9 +14,10 @@ public class Circle extends ColoredShape {
 
     @Override
     public void move(double dx, double dy) {
-        center.setX(dx);
-        center.setY(dy);
+        center.setX(center.getX() + dx);  // Ajout de dx à la coordonnée x actuelle
+        center.setY(center.getY() + dy);  // Ajout de dy à la coordonnée y actuelle
     }
+
 
     @Override
     public boolean isInside(Point p) {

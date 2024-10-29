@@ -1,10 +1,12 @@
 package g62761.dev.ascii.controller;
 
 import g62761.dev.ascii.model.*;
+import g62761.dev.ascii.model.command.Command;
+import g62761.dev.ascii.model.command.CommandManager;
 import g62761.dev.ascii.view.View;
-import java.util.Scanner;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+
+import java.util.*;
+
 
 public class AsciiController {
 
@@ -19,7 +21,11 @@ public class AsciiController {
         int height = scan.nextInt();
         scan.nextLine();
         Drawing drawing = new Drawing(width, height);
-        AsciiPaint asciiPaint = new AsciiPaint(drawing);
+        Stack<Command> undoStack = new Stack<>();
+        Stack<Command> redoStack = new Stack<>();
+
+        CommandManager commandManager = new CommandManager(undoStack, redoStack);
+        AsciiPaint asciiPaint = new AsciiPaint(drawing, commandManager);
         //Création de l'illustration
 
         while (!finish) {
@@ -30,11 +36,15 @@ public class AsciiController {
             System.out.println("D) Bouger une forme");
             System.out.println("E) Supprimer une forme");
             System.out.println("F) Changer la couleur d'une forme, ici c'est un  caractère");
+            System.out.println("G) Grouper des formes");
+            System.out.println("H) Dégrouper un groupe");
+            System.out.println("I) Défaire la commande qui veint d'être faite");
+            System.out.println("J) Répéter votre précédente commande");
             System.out.println("Finish pour quitter le programme");
             String choice = scan.nextLine();
 
             if (choice.startsWith("add")) {
-                addShape(choice, asciiPaint);
+                asciiPaint.addShape(choice, asciiPaint);
             } else if (choice.equals("show")) {
                 View view = new View();
                 view.display(asciiPaint);
@@ -43,18 +53,23 @@ public class AsciiController {
                     System.out.println(shape);
                 }
             } else if (choice.startsWith("move")) {
-                moveShape(choice, asciiPaint);
+                asciiPaint.moveShape(choice, asciiPaint);
             } else if (choice.startsWith("color")) {
-                changeColor(choice, asciiPaint);
+                asciiPaint.changeColor(choice, asciiPaint);
             } else if (choice.startsWith("delete")) {
-                deleteShape(choice, asciiPaint);
+                asciiPaint.deleteShape(choice, asciiPaint);
             } else if (choice.startsWith("Finish")) {
                 finish = true;
             } else if (choice.startsWith("group")) {
-                groupShapes(asciiPaint);
-                for (Shape shape : drawing.getShapes()) {
-                    System.out.println(shape);
-                }
+               asciiPaint.groupForm();
+            } else if (choice.startsWith("ungroup")) {
+                System.out.println("Entrez le numéro du groupe a dégrouper");
+                int index = scan.nextInt();
+                asciiPaint.ungroup(index);
+            } else if (choice.startsWith("undo")) {
+                asciiPaint.undo();
+            } else if (choice.startsWith("redo")) {
+                asciiPaint.redo();
             } else {
                 System.out.println(" ");
                 System.out.println("Commande non reconnue");
@@ -62,93 +77,6 @@ public class AsciiController {
                                          // sa commande n'est pas bonne,
                                          // je trouve ça plus qualitatif
             }
-        }
-    }
-
-    /*
-    Ajoute une forme à l'illustration si la première commande est 'add'
-     */
-    private void addShape(String choice, AsciiPaint asciiPaint) {
-        String regexAddCircle = "^add\\s+circle\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+([a-zA-Z])$";
-        String regexAddRectangle = "^add\\s+rectangle\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+([a-zA-Z])$";
-        String regexAddSquare = "^add\\s+square\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+([a-zA-Z])$";
-
-        Matcher matcherCircle = Pattern.compile(regexAddCircle).matcher(choice);
-        Matcher matcherRectangle = Pattern.compile(regexAddRectangle).matcher(choice);
-        Matcher matcherSquare = Pattern.compile(regexAddSquare).matcher(choice);
-        if (matcherCircle.matches()) {
-            int p1 = Integer.parseInt(matcherCircle.group(1));
-            int p2 = Integer.parseInt(matcherCircle.group(2));
-            int radius = Integer.parseInt(matcherCircle.group(3));
-            char color = matcherCircle.group(4).charAt(0);
-            asciiPaint.addCircle(p1, p2, radius, color);
-        } else if (matcherRectangle.matches()) {
-            int p1 = Integer.parseInt(matcherRectangle.group(1));
-            int p2 = Integer.parseInt(matcherRectangle.group(2));
-            int width = Integer.parseInt(matcherRectangle.group(3));
-            int height = Integer.parseInt(matcherRectangle.group(4));
-            char color = matcherRectangle.group(5).charAt(0);
-            asciiPaint.addRectangle(p1, p2, height, width, color);
-        } else if (matcherSquare.matches()) {
-            int p1 = Integer.parseInt(matcherSquare.group(1));
-            int p2 = Integer.parseInt(matcherSquare.group(2));
-            int side = Integer.parseInt(matcherSquare.group(3));
-            char color = matcherSquare.group(4).charAt(0);
-            asciiPaint.addSquare(p1, p2, side, side, color);
-        } else {
-            System.out.println("Commande add non reconnue.");
-        }
-    }
-
-    /*
-    Bouge une forme si la première instruction est 'move'
-     */
-    private void moveShape(String choice, AsciiPaint asciiPaint) {
-        String regexMove = "^move\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)$";
-        Matcher matcher = Pattern.compile(regexMove).matcher(choice);
-        if (matcher.matches()) {
-            int nbShape = Integer.parseInt(matcher.group(1));
-            int p1 = Integer.parseInt(matcher.group(2));
-            int p2 = Integer.parseInt(matcher.group(3));
-            asciiPaint.moveShape(nbShape, p1, p2);
-        } else {
-            System.out.println("Commande move non reconnue.");
-        }
-    }
-
-    private void groupShapes(AsciiPaint asciiPaint){
-        asciiPaint.group();
-
-    }
-
-    /*
-    Change la couleur d'une forme choisi par l'utilisateur
-     si la première commande est 'color'
-     */
-    private void changeColor(String choice, AsciiPaint asciiPaint) {
-        String regexColor = "^color\\s+(\\d+)\\s+([a-zA-Z])$";
-        Matcher matcher = Pattern.compile(regexColor).matcher(choice);
-        if (matcher.matches()) {
-            int nbShape = Integer.parseInt(matcher.group(1));
-            char color = matcher.group(2).charAt(0);
-            asciiPaint.setColor(nbShape, color);
-        } else {
-            System.out.println("Commande color non reconnue.");
-        }
-    }
-
-    /*
-    Supprime une forme choisi par l'utilisateur
-    si la première instruction est 'delete'
-     */
-    private void deleteShape(String choice, AsciiPaint asciiPaint) {
-        String regexDelete = "^delete\\s+(\\d+)$";
-        Matcher matcher = Pattern.compile(regexDelete).matcher(choice);
-        if (matcher.matches()) {
-            int nbShape = Integer.parseInt(matcher.group(1));
-            asciiPaint.removeShape(nbShape);
-        } else {
-            System.out.println("Commande delete non reconnue.");
         }
     }
 }
