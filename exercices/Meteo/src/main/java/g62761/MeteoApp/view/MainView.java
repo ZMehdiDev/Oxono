@@ -1,6 +1,7 @@
 package g62761.MeteoApp.view;
 
 import g62761.MeteoApp.controller.Controller;
+import g62761.MeteoApp.model.Observer;
 import g62761.MeteoApp.model.WeatherObject;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
@@ -10,7 +11,7 @@ import javafx.stage.Stage;
 
 import java.time.LocalDate;
 
-public class MainView {
+public class MainView implements Observer {
     private InputView inputView;
     private WeatherView weatherView;
     private Controller controller;

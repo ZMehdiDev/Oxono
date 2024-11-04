@@ -15,13 +15,14 @@ public class Controller {
     public Controller(Model model, MainView view) {
         this.model = model;
         this.view = view;
+        model.registerObserver(view);
     }
 
     public void actionFetch (String address, LocalDate date){
         try{
             WeatherObject weatherObject = model.fetch(address,date);
             System.out.println(weatherObject.locality()+weatherObject.tempMax());
-            view.update(weatherObject);
+            model.fetch(address,date);
         }catch (WeatherException e){
             throw new WeatherException("Erreur lors de la récupération des données");
         }
