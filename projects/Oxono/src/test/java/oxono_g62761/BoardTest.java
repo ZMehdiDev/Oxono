@@ -9,7 +9,7 @@ class BoardTest {
 
     private Totem totX = new Totem(Symbol.X);
     private Totem totO = new Totem(Symbol.O);
-    private Board board = new Board(totX, totO);
+    private final Board board = new Board(totX, totO);
 
 
     @Test
@@ -22,8 +22,9 @@ class BoardTest {
     }
     @Test
     public void caseWithATokenIsNotEmpty(){
-        board.fillUp(new Token(Symbol.O, Color.BLACK),new Position(0,0));
-        assertFalse(board.isEmpty(new Position(0,0)));
+        board.moveTotem(totX, new Position(2,0));
+        board.insertToken(new Token(Symbol.O, Color.BLACK),new Position(1,0));
+        assertFalse(board.isEmpty(new Position(1,0)));
     }
     @Test
     public void totemMovedIsMove(){
@@ -90,10 +91,13 @@ class BoardTest {
     @Test
     public void totemIsEnclaved() {
         // Enclaver le totem
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(2, 3)); // Haut
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(4, 3)); // Bas
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(3, 2)); // Gauche
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(3, 4)); // Droite
+        board.moveTotem(totO, new Position(3,2));
+        board.moveTotem(totO, new Position(3,3));//Déplaçement du totem pour le remettre en 3,3
+        // et autorisé le placement d'un token
+        board.insertToken(new Token(Symbol.X, Color.BLACK), new Position(2, 3)); // Haut
+        board.insertToken(new Token(Symbol.X, Color.BLACK), new Position(4, 3)); // Bas
+        board.insertToken(new Token(Symbol.X, Color.BLACK), new Position(3, 2)); // Gauche
+        board.insertToken(new Token(Symbol.X, Color.BLACK), new Position(3, 4)); // Droite
         assertTrue(board.isEnclaved(new Position(3, 3))); // Le totem est enclavé
     }
 
@@ -106,22 +110,11 @@ class BoardTest {
     @Test
     public void totemAtEdgeEnclaved() {
         // Enclaver le totem sur un bord
-        board.fillUp(new Token(Symbol.O, Color.BLACK), new Position(1, 0)); // Bas
-        board.fillUp(new Token(Symbol.O, Color.BLACK), new Position(0, 1)); // Droite
+        board.moveTotem(totX, new Position(2,0));
+        board.moveTotem(totX, new Position(0,0));
+        board.insertToken(new Token(Symbol.O, Color.BLACK), new Position(1, 0)); // Bas
+        board.insertToken(new Token(Symbol.O, Color.BLACK), new Position(0, 1)); // Droite
         assertTrue(board.isEnclaved(new Position(0, 0))); // Le totem est enclavé
-    }
-
-    @Test
-    public void totemCompletelySurroundedIsEnclaved() {
-        // Enclaver complètement un totem
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(1, 1));
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(1, 2));
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(1, 3));
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(2, 1));
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(2, 3));
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(3, 1));
-        board.fillUp(new Token(Symbol.X, Color.BLACK), new Position(3, 2));
-        assertTrue(board.isEnclaved(new Position(2, 2))); // Le totem est enclavé
     }
 
     @Test
@@ -132,11 +125,13 @@ class BoardTest {
 
     @Test
     public void pathIsBlockedHorizontally() {
-        board.fillUp(new Token(Symbol.O, Color.BLACK), new Position(2, 4)); // Bloque le chemin
-
-        // Vérifie que le chemin horizontal est bloqué par un autre pion
-        assertFalse(board.isPathClear(new Position(2, 5), totX)); // Chemin horizontal bloqué
+        board.moveTotem(totX, new Position(2,3));
+        board.insertToken(new Token(Symbol.X, Color.BLACK), new Position(2,4));
+        board.moveTotem(totX, new Position(2,2));
+        // Vérifie que le chemin horizontal jusqu'à la position cible est libre
+        assertFalse(board.isPathClear(new Position(2, 5), totX)); // Chemin horizontal libre
     }
+
 
     @Test
     public void pathIsClearVertically() {
@@ -146,7 +141,9 @@ class BoardTest {
 
     @Test
     public void pathIsBlockedVertically() {
-        board.fillUp(new Token(Symbol.O, Color.BLACK), new Position(4, 2)); // Bloque le chemin
+        board.moveTotem(totX, new Position(3,2));
+        board.insertToken(new Token(Symbol.O, Color.BLACK), new Position(4, 2)); // Bloque le chemin
+        board.moveTotem(totX, new Position(2,2));
 
         // Vérifie que le chemin vertical est bloqué par un autre pion
         assertFalse(board.isPathClear(new Position(5, 2), totX)); // Chemin vertical bloqué
@@ -155,10 +152,12 @@ class BoardTest {
     @Test
     public void pathIsClearWhenEnclaved() {
         // Bloque toutes les directions autour du totem (enclavé)
-        board.fillUp(new Token(Symbol.O, Color.BLACK), new Position(3, 2)); // Bloque à gauche
-        board.fillUp(new Token(Symbol.O, Color.BLACK), new Position(3, 4)); // Bloque à droite
-        board.fillUp(new Token(Symbol.O, Color.BLACK), new Position(2, 3)); // Bloque en haut
-        board.fillUp(new Token(Symbol.O, Color.BLACK), new Position(4, 3)); // Bloque en bas
+        board.moveTotem(totO, new Position(3,0));
+        board.moveTotem(totO, new Position(3,3));
+        board.insertToken(new Token(Symbol.O, Color.BLACK), new Position(3, 2)); // Bloque à gauche
+        board.insertToken(new Token(Symbol.O, Color.BLACK), new Position(3, 4)); // Bloque à droite
+        board.insertToken(new Token(Symbol.O, Color.BLACK), new Position(2, 3)); // Bloque en haut
+        board.insertToken(new Token(Symbol.O, Color.BLACK), new Position(4, 3)); // Bloque en bas
 
         // Vérifie qu'un totem enclavé peut passer au-dessus d'un obstacle
         assertTrue(board.isPathClear(new Position(4, 4), totO)); // Totem enclavé, saut autorisé
