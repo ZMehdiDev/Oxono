@@ -12,7 +12,6 @@ import java.util.List;
  *
  * @author Zak
  */
-@SuppressWarnings("ALL")
 public class Board {
 
     //Attributes
