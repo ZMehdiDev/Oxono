@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html"},{"p":"oxono_g62761","l":"Board"},{"p":"oxono_g62761","l":"Color"},{"p":"oxono_g62761","l":"Pawn"},{"p":"oxono_g62761","l":"Position"},{"p":"oxono_g62761","l":"Symbol"},{"p":"oxono_g62761","l":"Token"},{"p":"oxono_g62761","l":"Totem"}];updateSearchResults();
