@@ -1,1 +1,1 @@
-packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html"},{"l":"oxono_g62761"}];updateSearchResults();
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html"},{"l":"oxono_g62761"},{"l":"oxono_g62761.Controller"},{"l":"oxono_g62761.Model"},{"l":"oxono_g62761.View"}];updateSearchResults();

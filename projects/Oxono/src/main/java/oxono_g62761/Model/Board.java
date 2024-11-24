@@ -1,4 +1,4 @@
-package oxono_g62761;
+package oxono_g62761.Model;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +24,7 @@ public class Board {
      * This attributes keep always the last totem
      * who has move
      */
-    private Position lastMovedTotemPosition;
+    private Totem lastMovedTotem;
 
     //Constructor
     //------------
@@ -41,7 +41,11 @@ public class Board {
         grid[3][3] = totemO;
     }
 
-    //Méthodes
+    public Pawn[][] getGrid() {
+        return grid;
+    }
+
+    //Methods
     //--------
     /**
      * This method check if a case is empty
@@ -195,7 +199,7 @@ public class Board {
         }
         // Si ce n'est ni horizontal ni vertical, c'est un problème
         else {
-            throw new IllegalArgumentException("Déplacement diagonal non autorisé.");
+            throw new IllegalArgumentException("Diagonal are mot allowed");
         }
         return true;
     }
@@ -215,6 +219,11 @@ public class Board {
         if (isPosOut(targetPos)) {
             throw new IllegalArgumentException("Position out of bound " +
                     "(" + targetPos.x() + ", " + targetPos.y() + ")");
+        }
+
+        if (!isEmpty(targetPos)) {
+            throw new IllegalArgumentException("Target position (" +
+                    targetPos.x() + ", " + targetPos.y() + ") is already occupied");
         }
 
         // Vérifie si le totem est enclavé
@@ -254,7 +263,7 @@ public class Board {
 
             grid[currentPos.x()][currentPos.y()] = null;
             grid[pos.x()][pos.y()] = totem;
-            lastMovedTotemPosition = pos;
+            lastMovedTotem = totem;
 
             System.out.println("Totem move from " + currentPos + " to " + pos);
         } else {
@@ -275,7 +284,7 @@ public class Board {
 
         for (Position neighbor : neighbors) {
             if (grid[neighbor.x()][neighbor.y()] instanceof Totem
-                    && neighbor.equals(lastMovedTotemPosition)) {
+                    && neighbor.equals(whereIsTotem(lastMovedTotem))) {
                 return true; // Un totem est trouvé parmi les voisins
             }
         }
@@ -308,21 +317,62 @@ public class Board {
     }
 
     /**
+     * Checks if a given position is the first empty cell after an obstacle
+     * from a specified starting position.
+     *
+     * @param totemPos The start position of the totem
+     * @param targetPos The target position to check
+     * @return true if the target position is the first empty cell
+     * after the obstacle and false else if
+     */
+    private boolean isFirstEmptyAfterObstacle(Position totemPos, Position targetPos) {
+        int dx = Integer.signum(targetPos.x() - totemPos.x());
+        int dy = Integer.signum(targetPos.y() - totemPos.y());
+
+        int x = totemPos.x() + dx;
+        int y = totemPos.y() + dy;
+
+        // Parcourir les cases dans la direction choisie
+        while (x >= 0 && x < grid.length && y >= 0 && y < grid[0].length) {
+            if (grid[x][y] == null) {
+                return x == targetPos.x() && y == targetPos.y(); // Vérifie si c'est la bonne position
+            }
+            x += dx;
+            y += dy;
+        }
+
+        return false; // Aucun obstacle ou position incorrecte
+    }
+
+
+    /**
      * This method check if the insert of a token is valid
      * base on the rules
      *
      * @param pos Position where we want to insert the token
      * @return return true if all the rules are respected
      */
-    public boolean isValidInsert(Position pos){
+    public boolean isValidInsert(Position pos, Token token){
+        Position totemPos = whereIsTotem(lastMovedTotem);
+
         if (isPosOut(pos)){
             throw new IllegalArgumentException("Position is not valid");
         } else if (!isEmpty(pos)) {
             throw new IllegalArgumentException("Position isn't empty");
+        } else if (totemPos == null) {
+            throw new IllegalArgumentException("No totem has been moved yet");
+        }else if(lastMovedTotem.getSymbol() != token.getSymbol()){
+            throw new IllegalArgumentException("The symbol of the token is not " +
+                    "the same as the one of the last totem moved");
+        }else if (isEnclaved(totemPos)){
+            if (isFirstEmptyAfterObstacle(totemPos, pos)){
+                return true;
+            }else {
+                throw new IllegalArgumentException("Invalid position: only the " +
+                        "first free cell after obstacles is allowed");
+            }
         } else if (!isTotemAround(pos)) {
             throw new IllegalArgumentException("There's no totem around this position");
-        } else if (lastMovedTotemPosition == null) {
-            throw new IllegalArgumentException("No totem has been moved yet");
         }else {
             return true;
         }
@@ -337,12 +387,70 @@ public class Board {
      * @param pos Position where we'll insert the token
      */
     public void insertToken(Token token, Position pos){
-        if (isValidInsert(pos)){
+        if (isValidInsert(pos, token)){
             grid[pos.x()][pos.y()] = token;
         }else {
             throw new IllegalArgumentException("The insert's not valid");
         }
     }
+
+    /**
+     * Checks if there are four consecutive tokens of the same symbol
+     * in a line (horizontal or vertical) starting from the given position.
+     *
+     * @param pos The starting position to check
+     * @return true if there are four consecutive tokens in a line, false otherwise
+     */
+    public boolean checkFourLine(Position pos) {
+        if (isEmpty(pos)) {
+            return false; // Pas de pièce à cette position
+        }
+
+        Symbol symbol = grid[pos.x()][pos.y()].getSymbol();
+
+        int countX = 1; // Inclure la position initiale
+        countX += countInDirection(pos.x(), pos.y(), -1, 0, symbol); // Vers la gauche
+        countX += countInDirection(pos.x(), pos.y(), 1, 0, symbol);  // Vers la droite
+
+        int countY = 1; // Inclure la position initiale
+        countY += countInDirection(pos.x(), pos.y(), 0, -1, symbol); // Vers le haut
+        countY += countInDirection(pos.x(), pos.y(), 0, 1, symbol);  // Vers le bas
+
+        return countX >= 4 || countY >= 4; // Gagner si 4 alignées horizontalement ou verticalement
+    }
+
+    /**
+     * Counts the number of consecutive tokens of the same symbol
+     * in a specific direction from a starting position.
+     *
+     * @param startX The x-coordinate of the starting position
+     * @param startY The y-coordinate of the starting position
+     * @param deltaX The change in x-coordinate for the direction
+     * @param deltaY The change in y-coordinate for the direction
+     * @param symbol The symbol of the tokens to count
+     * @return The count of consecutive tokens in the specified direction
+     */
+    private int countInDirection(int startX, int startY, int deltaX, int deltaY, Symbol symbol) {
+        int count = 0;
+        int x = startX + deltaX;
+        int y = startY + deltaY;
+
+        // Parcourt dans la direction donnée jusqu'à une case invalide ou une autre pièce
+        while (x >= 0 && x < grid.length && y >= 0 && y < grid[0].length) {
+            if (grid[x][y] == null || !grid[x][y].getSymbol().equals(symbol)
+            || !(grid[x][y] instanceof Token)) {
+                break; // Arrête si la case est vide ou ne correspond pas au symbole
+            }
+
+            count++;
+            x += deltaX;
+            y += deltaY;
+        }
+
+        return count;
+    }
+
+
 }
 
 
