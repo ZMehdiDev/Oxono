@@ -5,57 +5,47 @@ import java.util.List;
 
 public class Player {
 
-    //Attributs
-    //---------
-
+    // Attributs
+    // ---------
     private final Color color;
-    private final List<Token> nbTokenPink;
-    private final List<Token> nbTokenBlack;
+    private final List<Token> nbTokens;
 
-    //Constructeur
-    //------------
+    // Constructeur
+    // ------------
     public Player(Color color) {
         this.color = color;
-        this.nbTokenPink = new ArrayList<>();
-        this.nbTokenBlack = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
-            nbTokenPink.add(new Token(Symbol.X, ConsoleColors.PURPLE, Color.PINK));
-            nbTokenPink.add(new Token(Symbol.O, ConsoleColors.PURPLE, Color.PINK));
-            nbTokenBlack.add(new Token(Symbol.X, ConsoleColors.WHITE, Color.BLACK));
-            nbTokenBlack.add(new Token(Symbol.O, ConsoleColors.WHITE, Color.BLACK));
+        this.nbTokens = new ArrayList<>();
+
+        // Initialisation des jetons en fonction de la couleur du joueur
+        if (color == Color.PINK) {
+            for (int i = 0; i < 8; i++) {
+                nbTokens.add(new Token(Symbol.X, ConsoleColors.PURPLE, Color.PINK));
+                nbTokens.add(new Token(Symbol.O, ConsoleColors.PURPLE, Color.PINK));
+            }
+        } else if (color == Color.BLACK) {
+            for (int i = 0; i < 8; i++) {
+                nbTokens.add(new Token(Symbol.X, ConsoleColors.WHITE, Color.BLACK));
+                nbTokens.add(new Token(Symbol.O, ConsoleColors.WHITE, Color.BLACK));
+            }
         }
     }
 
-    public List<Token> getNbTokenPink() {
-        return nbTokenPink;
-    }
-
-    public List<Token> getNbTokenBlack() {
-        return nbTokenBlack;
+    // Getter pour les jetons du joueur
+    public List<Token> getNbTokens() {
+        return nbTokens;
     }
 
     public Color getColor() {
         return color;
     }
 
-    //Méthodes
-    //--------
-    public void decreasePink(Token token) {
-        for (int i = 0; i < nbTokenPink.size(); i++) {
-            if (nbTokenPink.get(i).getSymbol() == token.getSymbol()) {
-                nbTokenPink.remove(i); // Supprime le premier jeton correspondant
+    // Méthode pour diminuer le nombre de jetons
+    public void decreaseToken(Token token) {
+        for (int i = 0; i < nbTokens.size(); i++) {
+            if (nbTokens.get(i).getSymbol().equals(token.getSymbol())) {
+                nbTokens.remove(i); // Supprime le premier jeton correspondant
                 return;
             }
         }
     }
-
-    public void decreaseBlack(Token token) {
-        for (int i = 0; i < nbTokenBlack.size(); i++) {
-            if (nbTokenBlack.get(i).getSymbol() == token.getSymbol()) {
-                nbTokenBlack.remove(i); // Supprime le premier jeton correspondant
-                return;
-            }
-        }
-    }
-
 }

@@ -1,50 +1,34 @@
 package oxono_g62761.View;
 
-import oxono_g62761.Model.*;
-
 /**
- * This class is what the players are going to see
+ * This class is responsible for displaying the game board and messages to the console.
  */
-
 public class GameViewConsole {
 
-    public void displayBoard(Board board) {
-        Pawn[][] grid = board.getGrid(); // Récupère la grille du plateau
-        int size = grid.length; // Taille de la grille
+    /**
+     * Displays a message to the console.
+     *
+     * @param message The message to display.
+     */
+    public void printMessage(String message) {
+        System.out.println(message);
+    }
 
-        // Afficher les numéros de colonnes en haut
-        System.out.print("   "); // Espacement initial pour l'en-tête
-        for (int col = 0; col < size; col++) {
-            System.out.printf(" %d  ", col + 1); // Numéros des colonnes (1 à size)
-        }
-        System.out.println(); // Nouvelle ligne
+    /**
+     * Displays the current state of the game board.
+     *
+     * @param boardRepresentation The representation of the board as a string.
+     */
+    public void displayBoard(String boardRepresentation) {
+        System.out.println(boardRepresentation);
+    }
 
-        // Ligne de séparation initiale
-        System.out.print("  ");
-        for (int col = 0; col < size; col++) {
-            System.out.print("----");
-        }
-        System.out.println("-");
-
-        // Afficher chaque ligne du plateau
-        for (int i = 0; i < size; i++) {
-            System.out.printf("%d ", i + 1); // Numéro de ligne à gauche
-            for (int j = 0; j < size; j++) {
-                if (grid[i][j] == null) {
-                    System.out.print("|   "); // Case vide
-                } else {
-                    // Utilise toString() pour afficher avec les couleurs
-                    System.out.print("| " + grid[i][j].toString() + " ");
-                }
-            }
-            System.out.println("|"); // Fermer la ligne
-
-            // Ajouter une ligne de séparation entre les lignes
-            System.out.print("  ");
-            for (int col = 0; col < size; col++) {
-                System.out.print("----");
-            }
-            System.out.println("-");
-        }
+    /**
+     * Displays an error message to the console.
+     *
+     * @param errorMessage The error message to display.
+     */
+    public void printError(String errorMessage) {
+        System.err.println(errorMessage);
     }
 }

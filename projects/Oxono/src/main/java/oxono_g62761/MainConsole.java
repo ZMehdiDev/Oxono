@@ -8,9 +8,7 @@ public class MainConsole {
 
     public static void main(String[] args) {
 
-        Game game = new Game();
-        GameViewConsole viewConsole = new GameViewConsole();
-        GameControllerConsole controllerConsole = new GameControllerConsole(game, viewConsole);
+        GameControllerConsole controllerConsole = new GameControllerConsole();
 
         controllerConsole.play();
     }
