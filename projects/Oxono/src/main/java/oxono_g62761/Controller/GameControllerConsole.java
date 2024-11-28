@@ -1,8 +1,9 @@
 package oxono_g62761.Controller;
 
 import oxono_g62761.Model.*;
-import oxono_g62761.View.GameViewConsole;
-import java.util.Scanner;
+import oxono_g62761.Model.Command.CommandMgr;
+
+import java.util.Stack;
 
 /**
  * This class manages the interaction between players.
@@ -11,10 +12,12 @@ import java.util.Scanner;
 public class GameControllerConsole {
 
     private final Game game;
+    private final CommandMgr commandMgr;
 
     // Constructor
     public GameControllerConsole() {
         this.game = new Game();
+        this.commandMgr = new CommandMgr();
     }
 
     public void play() {

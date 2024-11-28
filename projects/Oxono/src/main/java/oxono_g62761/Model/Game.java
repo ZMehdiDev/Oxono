@@ -1,5 +1,6 @@
 package oxono_g62761.Model;
 
+import oxono_g62761.Model.Command.CommandMgr;
 import oxono_g62761.View.GameViewConsole;
 
 /**
@@ -14,6 +15,7 @@ public class Game {
     private final GamePlaying gamePlaying;
     private final GameViewConsole gameViewConsole = new GameViewConsole();
     private boolean win;
+    private CommandMgr commandMgr;
     //==============================================================
     // Constructor==================================================
     /**
@@ -23,7 +25,7 @@ public class Game {
     public Game() {
         this.currentPlayer = new Player(Color.PINK);
         this.board = new Board();
-        this.gamePlaying = new GamePlaying(board);
+        this.gamePlaying = new GamePlaying(board, commandMgr);
         this.win = false;
     }
     //==============================================================
@@ -68,7 +70,7 @@ public class Game {
     }
 
     public void play(){
-        if(gamePlaying.play()){
+        if(gamePlaying.play(board.getCurrentPlayer())){
             win = true;
         }
     }

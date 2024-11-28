@@ -81,6 +81,14 @@ public class Board {
         return representation.toString();
     }
 
+
+    /**
+     * This method return the totem by a char whit who can be determinate
+     * the right totem
+     *
+     * @param symbol The symbol of the totem
+     * @return the right totem
+     */
     public Totem getTotemBySymbol(char symbol) {
         if (symbol == 'X') {
             return totemX;

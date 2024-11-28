@@ -1,5 +1,9 @@
 package oxono_g62761.Model;
 
+import oxono_g62761.Model.Command.Command;
+import oxono_g62761.Model.Command.CommandMgr;
+import oxono_g62761.Model.Command.MoveCmd;
+
 import java.util.List;
 import java.util.Scanner;
 
@@ -8,11 +12,12 @@ public class GamePlaying {
     //Attributes====================================================
     private final Board board;
     private final Scanner scan = new Scanner(System.in);
-
+    private final CommandMgr commandMgr;
     //==============================================================
     //Constructor===================================================
-    public GamePlaying(Board board) {
+    public GamePlaying(Board board, CommandMgr commandMgr) {
         this.board = board;
+        this.commandMgr = commandMgr;
     }
     //==============================================================
     //Methods=======================================================
@@ -27,9 +32,9 @@ public class GamePlaying {
      * It alternates between two players, prompting for their moves until a player wins or the game ends.
      *
      */
-    public boolean play(){
+    public boolean play(Player player){
 
-        Color colorCurrentPlayer = board.getCurrentPlayer().getColor();
+        Color colorCurrentPlayer = player.getColor();
         System.out.println("It's the turn of the player: " + colorCurrentPlayer);
         System.out.println("The player " + colorCurrentPlayer +
                 " can move the totem of his choice");
@@ -47,12 +52,16 @@ public class GamePlaying {
                 System.out.println(e.getMessage());
             }
         }
+
+        Position oldPos = board.whereIsTotem(totem);
+        int x = 0;
+        int y = 0;
         boolean ok = false;
         while (!ok) {
             System.out.println("Perfect, now choose your X position");
-            int x = Board.getValidInteger(scan) - 1;
+            x = Board.getValidInteger(scan) - 1;
             System.out.println("Nice, to finish, choose your Y position");
-            int y = Board.getValidInteger(scan) - 1;
+            y = Board.getValidInteger(scan) - 1;
 
             Position pos = new Position(x, y);
 
@@ -74,6 +83,17 @@ public class GamePlaying {
                 System.out.println("Error: " + e.getMessage());
             }
         }
+
+    
+        System.out.println("If you want to undo your previous move enter undo");
+        System.out.println("And if you want to redo the old one enter redo");
+        System.out.println("Else if just press enter");
+        
+        String choice = scan.nextLine();
+        if (choice.equals("undo")){
+            Command command = new MoveCmd(board,new Position(x, y), board.whereIsTotem(totem),totem );
+        }
+
 
         System.out.println("Perfect, the totem moved");
         System.out.println("Now insert a token around the totem you just moved.");
@@ -148,5 +168,13 @@ public class GamePlaying {
         return false;
     }
 
+
+    public void undo(){
+        commandMgr.undo();
+    }
+
+    public void redo(){
+        commandMgr.redo();
+    }
 
 }

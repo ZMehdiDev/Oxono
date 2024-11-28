@@ -7,9 +7,9 @@ public class CommandManager {
     private final Stack<Command> undoStack;
     private final Stack<Command> redoStack;
 
-    public CommandManager(Stack<Command> undoStack, Stack<Command> redoStack) {
-        this.undoStack = undoStack;
-        this.redoStack = redoStack;
+    public CommandManager() {
+        this.undoStack = new Stack<>();
+        this.redoStack = new Stack<>();
     }
 
 
