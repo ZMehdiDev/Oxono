@@ -1,13 +1,20 @@
 package oxono_g62761.Model;
 
+import oxono_g62761.Model.Command.Command;
+import oxono_g62761.Model.Command.CommandMgr;
+import oxono_g62761.Model.Command.MoveCmd;
+
 import java.util.List;
 import java.util.Scanner;
+import java.util.Stack;
 
 public class GamePlaying {
 
     //Attributes====================================================
     private final Board board;
     private final Scanner scan = new Scanner(System.in);
+    private final CommandMgr commandMgr = new CommandMgr(new Stack<>(), new Stack<>());
+    private boolean lastActionWasUndo = false;
 
     //==============================================================
     //Constructor===================================================
@@ -27,59 +34,78 @@ public class GamePlaying {
      * It alternates between two players, prompting for their moves until a player wins or the game ends.
      *
      */
-    public boolean play(){
+    public boolean play(Player player) {
 
-        Color colorCurrentPlayer = board.getCurrentPlayer().getColor();
+        Color colorCurrentPlayer = player.getColor();
         System.out.println("It's the turn of the player: " + colorCurrentPlayer);
-        System.out.println("The player " + colorCurrentPlayer +
-                " can move the totem of his choice");
+        boolean turnCompleted = false;
+
         Totem totem = null;
-        while (totem == null) {
-            System.out.println("Enter X if you want to move the totem X");
-            System.out.println("And O if you want to move the other one");
-            char charOfTheTotemToMove = scan.nextLine().toUpperCase().charAt(0);
+        char charOfTheTotemToMove = ' ';
+        MoveCmd lastMoveCmd = null;
+        boolean redoIsOk = false;
 
-            try {
-                totem = board.getTotemBySymbol(charOfTheTotemToMove); // Récupère directement le totem
-                Position pos = board.whereIsTotem(totem); // Optionnel : pour afficher la position
-                System.out.println("Totem " + charOfTheTotemToMove + " is currently at: " + pos);
-            } catch (IllegalArgumentException e) {
-                System.out.println(e.getMessage());
-            }
-        }
-        boolean ok = false;
-        while (!ok) {
-            System.out.println("Perfect, now choose your X position");
-            int x = Board.getValidInteger(scan) - 1;
-            System.out.println("Nice, to finish, choose your Y position");
-            int y = Board.getValidInteger(scan) - 1;
+        while (!turnCompleted) {
+            while (totem == null && !redoIsOk) {
+                System.out.println("Enter X if you want to move the totem X");
+                System.out.println("And O if you want to move the totem O");
+                if (lastActionWasUndo) {
+                    System.out.println("If you want to redo the last undone move, enter 'redo'");
+                }
+                String userInput = scan.nextLine().toUpperCase();
 
-            Position pos = new Position(x, y);
-
-            try {
-                // Vérification de la validité de la position
-                if (!board.isPosOut(pos)) {
-                    // Si la position est valide, on vérifie si le mouvement est valide
-                    if (board.isValidMove(pos, totem)) {
-                        board.moveTotem(totem, pos);
-                        ok = true; // Sort de la boucle si tout est ok
-                    } else {
-                        System.out.println("The position is invalid for the totem. Please choose a valid position.");
+                if (userInput.equals("REDO") && lastActionWasUndo) {
+                    try {
+                        commandMgr.redo();
+                        redoIsOk = true;
+                        turnCompleted = true;
+                    } catch (Exception e) {
+                        System.out.println("The redo stack is empty");
+                    }
+                } else if (userInput.equals("X") || userInput.equals("O")) {
+                    charOfTheTotemToMove = userInput.charAt(0);
+                    try {
+                        totem = board.getTotemBySymbol(charOfTheTotemToMove);
+                        Position currentPos = board.whereIsTotem(totem);
+                        System.out.println("Totem " + charOfTheTotemToMove + " is currently at: " + currentPos);
+                        lastActionWasUndo = false;
+                    } catch (IllegalArgumentException e) {
+                        System.out.println(e.getMessage());
                     }
                 } else {
-                    System.out.println("The position is out of bounds. Please choose a valid position between 0 and 5 for both X and Y.");
+                    System.out.println("Invalid input. Please enter 'X', 'O', or 'redo'");
+                }
+            }
+
+            // Choix de la position cible
+            Position targetPos = getUserPosition();
+            try {
+                if (board.isValidMove(targetPos, totem)) {
+                    lastMoveCmd = new MoveCmd(board, board.whereIsTotem(totem), targetPos, charOfTheTotemToMove);
+                    commandMgr.Do(lastMoveCmd);
+                    System.out.println("If you want to undo your previous move, enter 'undo'. Else, press enter to continue.");
+                    String choice = scan.nextLine().toLowerCase();
+                    if (choice.equals("undo")) {
+                        commandMgr.undo();
+                        System.out.println("Move undone. Please choose which totem you want to move again.");
+                        lastActionWasUndo = true;
+                        return false;
+                    } else {
+                        turnCompleted = true;
+                    }
+                } else {
+                    System.out.println("The position is invalid for the totem. Please choose a valid position.");
                 }
             } catch (IllegalArgumentException e) {
-                // Si une exception se produit (par exemple, si moveTotem échoue), on redemande les coordonnées
                 System.out.println("Error: " + e.getMessage());
             }
         }
 
         System.out.println("Perfect, the totem moved");
         System.out.println("Now insert a token around the totem you just moved.");
+        boolean tokenInserted = false;
 
-        boolean okToken = false;
-        while (!okToken) {
+        while (!tokenInserted) {
             try {
                 System.out.println("Choose your X position for the token");
                 int xToken = Board.getValidInteger(scan) - 1;
@@ -100,7 +126,7 @@ public class GamePlaying {
                     continue; // Revenir au début de la boucle pour redemander la position
                 }
 
-              List<Token> tokens = board.getCurrentPlayer().getNbTokens();
+                List<Token> tokens = board.getCurrentPlayer().getNbTokens();
                 // Trouve le jeton correspondant au symbole du totem
                 Token token = null;
                 for (Token t : tokens) {
@@ -139,7 +165,7 @@ public class GamePlaying {
                 } else {
                     System.out.println("Your turn is over, now it's the next player's turn.");
                 }
-                okToken = true; // Sort de la boucle après une insertion réussie
+                tokenInserted = true; // Sort de la boucle après une insertion réussie
             } catch (IllegalArgumentException e) {
                 System.out.println("An error occurred while inserting the token: " + e.getMessage());
                 // Revenir au début de la boucle pour permettre à l'utilisateur de ressaisir une position
@@ -148,5 +174,13 @@ public class GamePlaying {
         return false;
     }
 
+    private Position getUserPosition() {
+        System.out.println("Perfect, now choose your target position for the totem");
+        System.out.println("Enter X:");
+        int x = Board.getValidInteger(scan) - 1;
+        System.out.println("Enter Y:");
+        int y = Board.getValidInteger(scan) - 1;
+        return new Position(x, y);
+    }
 
 }

@@ -22,9 +22,9 @@ public class CommandMgr {
     public void undo(){
         if (!undoStack.isEmpty()){
             Command command = undoStack.pop();
-            command.execute();
+            command.unexecute();
             redoStack.add(command);
-            System.out.println("Commande move to redoStack: "+ command);
+            System.out.println("Command move to redoStack: "+ command);
         }else {
             System.out.println("No command to cancel");
         }
@@ -36,6 +36,8 @@ public class CommandMgr {
             command.execute();
             undoStack.add(command);
             System.out.println("Command redo and add on undoStack: "+ command);
+        }else{
+            throw new IllegalArgumentException("The redoStack is empty");
         }
     }
 

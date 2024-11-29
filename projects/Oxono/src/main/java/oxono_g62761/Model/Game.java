@@ -68,7 +68,7 @@ public class Game {
     }
 
     public void play(){
-        if(gamePlaying.play()){
+        if(gamePlaying.play(currentPlayer)){
             win = true;
         }
     }

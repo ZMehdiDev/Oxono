@@ -91,6 +91,11 @@ public class Board {
         }
     }
 
+    public void moveTotemBySymbol(char symbol, Position targetPos){
+        Totem totem = getTotemBySymbol(symbol);
+        moveTotem(totem, targetPos);
+    }
+
     /**
      * Sets the last moved totem.
      *
@@ -111,7 +116,6 @@ public class Board {
     public boolean isEmpty(Position pos) {
         return grid[pos.x()][pos.y()] == null;
     }
-
     /**
      * Checks if the given position is out of the board.
      *
