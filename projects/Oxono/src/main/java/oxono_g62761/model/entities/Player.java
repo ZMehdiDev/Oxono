@@ -1,7 +1,9 @@
-package oxono_g62761.Model;
+package oxono_g62761.model.entities;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class Player {
 
@@ -30,9 +32,18 @@ public class Player {
         }
     }
 
+    /**
+     * Retourne le nombre de jetons restants par symbole.
+     */
+    public Map<Symbol, Long> getTokenCounts() {
+        return nbTokens.stream()
+                .collect(Collectors.groupingBy
+                        (Token::getSymbol, Collectors.counting()));
+    }
+
     // Getter pour les jetons du joueur
     public List<Token> getNbTokens() {
-        return nbTokens;
+        return new ArrayList<>(nbTokens);
     }
 
     public Color getColor() {
@@ -47,5 +58,9 @@ public class Player {
                 return;
             }
         }
+    }
+
+    public void addToken(Token token){
+        nbTokens.add(token);
     }
 }

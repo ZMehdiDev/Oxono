@@ -1,4 +1,4 @@
-package oxono_g62761.Model;
+package oxono_g62761.model.entities;
 
 public class Pawn {
 
@@ -16,6 +16,12 @@ public class Pawn {
     public Symbol getSymbol() {
         return symbol;
     }
+
+    // Méthode pour l'affichage
+    public String getDisplayValue() {
+        return color + symbol + ConsoleColors.RESET; // Formate avec couleur et symbole
+    }
+
 
     @Override
     public String toString() {

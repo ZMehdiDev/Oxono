@@ -1,4 +1,4 @@
-package oxono_g62761.Model;
+package oxono_g62761.model.entities;
 
 
 public class Token extends Pawn {

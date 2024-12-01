@@ -1,4 +1,4 @@
-package oxono_g62761.Model.Command;
+package oxono_g62761.model.command;
 
 import java.util.Stack;
 

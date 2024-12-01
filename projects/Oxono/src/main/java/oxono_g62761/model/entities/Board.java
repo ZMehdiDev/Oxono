@@ -1,0 +1,363 @@
+package oxono_g62761.model.entities;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+/**
+ * Manages all the logistics of the rules on the board:
+ * the totems, the tokens, and the movement that are valid or not.
+ *
+ * @author Zak
+ */
+public class Board {
+
+    // Attributes===================================================
+    private final Pawn[][] grid;
+    private Totem lastMovedTotem;
+    private final Player playerPink;
+    private final Player playerBlack;
+    private Player currentPlayer;
+    private final Totem totemX = new Totem(Symbol.X, ConsoleColors.CYAN);
+    private final Totem totemO = new Totem(Symbol.O, ConsoleColors.CYAN);
+    //==============================================================
+    // Constructor==================================================
+    /**
+     * Initializes the game board and the starting position of the totems
+     */
+    public Board() {
+        int size = 6;
+        this.grid = new Pawn[size][size];
+        grid[2][2] = this.totemX;
+        grid[3][3] = this.totemO;
+        this.playerPink = new Player(Color.PINK);
+        this.playerBlack = new Player(Color.BLACK);
+        this.currentPlayer = playerPink;
+    }
+    //==============================================================
+
+    public Pawn[][] getGridCopy() {
+        int rows = grid.length;
+        int cols = grid[0].length;
+
+        Pawn[][] gridCopy = new Pawn[rows][cols];
+        for (int i = 0; i < rows; i++) {
+            System.arraycopy(grid[i], 0, gridCopy[i],
+                    0, cols);
+        }
+
+        return gridCopy;
+    }
+
+    public Totem getTotemX() {
+        return totemX;
+    }
+
+    public Totem getTotemO() {
+        return totemO;
+    }
+
+    public Totem getLastMovedTotem() {
+        return lastMovedTotem;
+    }
+
+    public Player getCurrentPlayer() {
+        return currentPlayer;
+    }
+
+    public void setCurrentPlayer(Player currentPlayer) {
+        this.currentPlayer = currentPlayer;
+    }
+
+    public Player getPlayerPink() {
+        return playerPink;
+    }
+
+    public Player getPlayerBlack() {
+        return playerBlack;
+    }
+    //Base checks
+    /**
+     * Checks if a given position is empty.
+     *
+     * @param pos The position to check.
+     * @return True if the cell is empty, false otherwise.
+     */
+    public boolean isEmpty(Position pos) {
+        return grid[pos.x()][pos.y()] == null;
+    }
+
+    /**
+     * Checks if the given position is out of the board.
+     *
+     * @param pos The position to check.
+     * @return True if the position is out of bounds, false otherwise.
+     */
+    public boolean isPosOut(Position pos) {
+        return pos.x() < 0 || pos.x() >= grid.length
+                || pos.y() < 0 || pos.y() >= grid[0].length;
+    }
+
+    /**
+     * Finds the current position of a given totem on the board.
+     *
+     * @param totem The totem to find.
+     * @return The position of the totem.
+     */
+    public Position whereIsTotem(Totem totem) {
+        for (int i = 0; i < grid.length; i++) {
+            for (int j = 0; j < grid[i].length; j++) {
+                if (grid[i][j] == totem) {
+                    return new Position(i, j);
+                }
+            }
+        }
+        throw new IllegalArgumentException("The totem is not on the board");
+    }
+
+    /**
+     * Finds the neighboring positions of a given position.
+     *
+     * @param pos The position for which neighbors are to be found.
+     * @return A list of neighboring positions.
+     */
+    public List<Position> neighbors(Position pos) {
+        List<Position> neighbors = new ArrayList<>();
+
+        if (pos.x() + 1 < grid.length) {
+            neighbors.add(new Position(pos.x() + 1, pos.y()));
+        }
+        if (pos.y() + 1 < grid[0].length) {
+            neighbors.add(new Position(pos.x(), pos.y() + 1));
+        }
+        if (pos.x() - 1 >= 0) {
+            neighbors.add(new Position(pos.x() - 1, pos.y()));
+        }
+        if (pos.y() - 1 >= 0) {
+            neighbors.add(new Position(pos.x(), pos.y() - 1));
+        }
+        return neighbors;
+    }
+
+    /**
+     * Checks if a path is clear for the totem to move.
+     *
+     * @param targetPos The position the totem is moving to.
+     * @param totem The totem being moved.
+     * @return True if the path is clear, false otherwise.
+     */
+    public boolean isPathClear(Position targetPos, Totem totem) {
+        Position currentPos = whereIsTotem(totem);
+
+        // Horizontal movement
+        if (currentPos.x() == targetPos.x()) {
+            int minY = Math.min(currentPos.y(), targetPos.y());
+            int maxY = Math.max(currentPos.y(), targetPos.y());
+            for (int y = minY + 1; y < maxY; y++) {
+                if (!isEmpty(new Position(currentPos.x(), y))) {
+                    return false;
+                }
+            }
+        }
+        // Vertical movement
+        else if (currentPos.y() == targetPos.y()) {
+            int minX = Math.min(currentPos.x(), targetPos.x());
+            int maxX = Math.max(currentPos.x(), targetPos.x());
+            for (int x = minX + 1; x < maxX; x++) {
+                if (!isEmpty(new Position(x, currentPos.y()))) {
+                    return false;
+                }
+            }
+        }
+        else {
+            throw new IllegalArgumentException("Diagonal moves are not allowed");
+        }
+
+        return true;
+    }
+
+    //Board state
+
+    public void setLastMovedTotem(Totem lastMovedTotem) {
+        this.lastMovedTotem = lastMovedTotem;
+    }
+
+    /**
+     * Checks if the given position is enclosed, meaning all four directions
+     * (up, down, left, right) are blocked.
+     *
+     * @param pos The position to check.
+     * @return True if the position is enclosed, false otherwise.
+     */
+    public boolean isEnclave(Position pos) {
+        // Directions to check: up, down, left, right
+        int[][] directions = {
+                {-1, 0}, // up
+                {1, 0},  // down
+                {0, -1}, // left
+                {0, 1}   // right
+        };
+
+        for (int[] dir : directions) {
+            int newX = pos.x() + dir[0];
+            int newY = pos.y() + dir[1];
+
+            if (newX >= 0 && newX < grid.length && newY >= 0 && newY < grid[0].length) {
+                if (grid[newX][newY] == null) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Checks if the given position is the first empty cell after an obstacle
+     * from the totem's current position.
+     *
+     * @return True if the target position is the first empty cell after an obstacle, false otherwise.
+     */
+    public Position findFirstEmptyAfterObstacles(Position start, Position target) {
+        int directionX = Integer.signum(target.x() - start.x());
+        int directionY = Integer.signum(target.y() - start.y());
+
+        int x = start.x() + directionX;
+        int y = start.y() + directionY;
+
+        boolean encounteredPawns = false;
+
+        while (x >= 0 && x < grid.length && y >= 0 && y < grid[0].length) {
+            Position current = new Position(x, y);
+
+            if (isEmpty(current)) {
+                if (encounteredPawns) {
+                    return current; // Première case libre après des pions
+                } else {
+                    return null; // Aucune rangée de pions rencontrée avant la case libre
+                }
+            } else {
+                encounteredPawns = true;
+            }
+
+            x += directionX;
+            y += directionY;
+        }
+
+        return null; // Aucune case libre trouvée
+    }
+
+
+    /**
+     * Checks if there is a totem around the given position.
+     *
+     * @param pos The position to check.
+     * @return True if there is a totem around the position, false otherwise.
+     */
+    public boolean isTotemAround(Position pos) {
+        List<Position> neighbors = neighbors(pos);
+
+        for (Position neighbor : neighbors) {
+            if (grid[neighbor.x()][neighbor.y()] instanceof Totem
+                    && neighbor.equals(whereIsTotem(lastMovedTotem))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+
+    //Research and alignment
+    /**
+     * Checks if there are four consecutive tokens of the same symbol in a line (horizontal or vertical).
+     *
+     * @param pos The starting position to check.
+     * @return True if there are four consecutive tokens in a line, false otherwise.
+     */
+    public boolean checkFourLine(Position pos) {
+        if (isEmpty(pos)) {
+            return false; // No piece at this position
+        }
+
+        Symbol symbol = grid[pos.x()][pos.y()].getSymbol();
+
+        int countX = 1; // Include the starting position
+        countX += countInDirection(pos.x(), pos.y(), -1, 0, symbol); // Left
+        countX += countInDirection(pos.x(), pos.y(), 1, 0, symbol);  // Right
+
+        int countY = 1; // Include the starting position
+        countY += countInDirection(pos.x(), pos.y(), 0, -1, symbol); // Up
+        countY += countInDirection(pos.x(), pos.y(), 0, 1, symbol);  // Down
+
+        return countX >= 4 || countY >= 4; // Win if 4 in a row horizontally or vertically
+    }
+
+    /**
+     * Counts the number of consecutive tokens of the same symbol in a specific direction from a starting position.
+     *
+     * @param startX The x-coordinate of the starting position.
+     * @param startY The y-coordinate of the starting position.
+     * @param deltaX The change in x-coordinate for the direction.
+     * @param deltaY The change in y-coordinate for the direction.
+     * @param symbol The symbol of the tokens to count.
+     * @return The count of consecutive tokens in the specified direction.
+     */
+    public int countInDirection(int startX, int startY, int deltaX, int deltaY, Symbol symbol) {
+        int count = 0;
+        int x = startX + deltaX;
+        int y = startY + deltaY;
+
+        while (x >= 0 && x < grid.length && y >= 0 && y < grid[0].length) {
+            if (grid[x][y] == null || !grid[x][y].getSymbol().equals(symbol) || !(grid[x][y] instanceof Token)) {
+                break; // Stop if the cell is empty or doesn't match the symbol
+            }
+
+            count++;
+            x += deltaX;
+            y += deltaY;
+        }
+
+        return count;
+    }
+
+    public void moveTotem(Totem totem, Position pos){
+        Position previousPos = whereIsTotem(totem);
+        grid[pos.x()][pos.y()] = totem;
+        grid[previousPos.x()][previousPos.y()] = null;
+    }
+
+    public void insertToken(Token token, Position pos){
+        grid[pos.x()][pos.y()] = token;
+
+    }
+
+    public boolean isBoardFull(){
+        for (int col = 0; col < grid.length; col++) {
+            for (Pawn[] pawn : grid) {
+                if (pawn == null) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+    public Pawn getPawnAt(Position position){
+        return grid[position.x()][position.y()];
+    }
+
+    /**
+     * Removes the token at a specified position from the board.
+     *
+     * @param pos The position to remove the token from.
+     */
+    public void removeToken(Position pos) {
+        if (isPosOut(pos)) {
+            throw new IllegalArgumentException("Position out of bounds.");
+        }
+        if (isEmpty(pos)) {
+            throw new IllegalArgumentException("No token to remove at position (" + pos.x() + ", " + pos.y() + ").");
+        }
+        grid[pos.x()][pos.y()] = null; // Enlève le token de la position
+    }
+
+
+}
