@@ -38,9 +38,12 @@ public class InsertCmd implements Command {
      */
     @Override
     public void unexecute() {
+        // Retrieve the token from the specified position
         Token tokenToRemove = (Token) modelFacade.getPawnAt(position);
+
         // Remove the token from the board
         modelFacade.removeToken(position);
+
         // Return the token to the current player's inventory
         modelFacade.getCurrentPlayer().addToken(tokenToRemove);
     }

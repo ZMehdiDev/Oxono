@@ -21,10 +21,7 @@ public class AsciiController {
         int height = scan.nextInt();
         scan.nextLine();
         Drawing drawing = new Drawing(width, height);
-        Stack<Command> undoStack = new Stack<>();
-        Stack<Command> redoStack = new Stack<>();
-
-        CommandManager commandManager = new CommandManager(undoStack, redoStack);
+        CommandManager commandManager = new CommandManager();
         AsciiPaint asciiPaint = new AsciiPaint(drawing, commandManager);
         //Création de l'illustration
 
