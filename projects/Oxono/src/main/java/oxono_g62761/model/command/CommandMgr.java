@@ -3,8 +3,7 @@ package oxono_g62761.model.command;
 import java.util.Stack;
 
 /**
- * Manages the execution and history of commands in a Command design pattern.
- * This class maintains two stacks to support undo and redo functionality.
+ * Manages the execution, undo, and redo of commands in the game.
  */
 public class CommandMgr {
 
@@ -12,10 +11,10 @@ public class CommandMgr {
     private final Stack<Command> redoStack;
 
     /**
-     * Constructs a Command Manager with specified undo and redo stacks.
+     * Constructs a new Command Manager with provided undo and redo stacks.
      *
-     * @param undoStack the stack to store commands for undo operations.
-     * @param redoStack the stack to store commands for redo operations.
+     * @param undoStack The stack for storing commands that can be undone.
+     * @param redoStack The stack for storing commands that can be redone.
      */
     public CommandMgr(Stack<Command> undoStack, Stack<Command> redoStack) {
         this.undoStack = undoStack;
@@ -24,9 +23,9 @@ public class CommandMgr {
 
     /**
      * Executes a command and adds it to the undo stack.
-     * Clears the redo stack to maintain the integrity of the command sequence.
+     * Clears the redo stack to ensure only valid redos exist.
      *
-     * @param command the command to execute.
+     * @param command The command to execute.
      */
     public void Do(Command command) {
         command.execute();
@@ -36,8 +35,8 @@ public class CommandMgr {
     }
 
     /**
-     * Undoes the most recent command from the undo stack.
-     * The undone command is moved to the redo stack.
+     * Undoes the last executed command, moving it to the redo stack.
+     * If no commands exist to undo, a message is displayed.
      */
     public void undo() {
         if (!undoStack.isEmpty()) {
@@ -46,15 +45,13 @@ public class CommandMgr {
             redoStack.add(command);
             System.out.println("Command moved to redoStack: " + command);
         } else {
-            System.out.println("No command to undo");
+            System.out.println("No command to undo.");
         }
     }
 
     /**
-     * Redoes the most recent undone command from the redo stack.
-     * The redone command is moved back to the undo stack.
-     *
-     * @throws IllegalArgumentException if the redo stack is empty.
+     * Redoes the last undone command, moving it back to the undo stack.
+     * If no commands exist to redo, an exception is thrown.
      */
     public void redo() {
         if (!redoStack.isEmpty()) {
@@ -63,15 +60,10 @@ public class CommandMgr {
             undoStack.add(command);
             System.out.println("Command redone and added to undoStack: " + command);
         } else {
-            throw new IllegalArgumentException("The redoStack is empty");
+            throw new IllegalArgumentException("The redoStack is empty.");
         }
     }
 
-    /**
-     * Returns a string representation of the Command Manager.
-     *
-     * @return a string detailing the contents of the undo and redo stacks.
-     */
     @Override
     public String toString() {
         return "CommandMgr{" +

@@ -5,8 +5,7 @@ import oxono_g62761.model.entities.Totem;
 import oxono_g62761.model.facade.ModelFacade;
 
 /**
- * Command implementation for moving a totem on the game board.
- * Supports undo and redo functionality by interacting with the ModelFacade.
+ * Represents a command to move a totem to a new position on the board.
  */
 public class MoveCmd implements Command {
 
@@ -16,12 +15,12 @@ public class MoveCmd implements Command {
     private final Totem totem;
 
     /**
-     * Constructs a Move Command for moving a totem from its origin to a target position.
+     * Constructs a new Move Command with the given parameters.
      *
-     * @param modelFacade the facade managing the game state.
-     * @param origin      the original position of the totem.
-     * @param target      the target position for the totem.
-     * @param totem       the totem to be moved.
+     * @param modelFacade The facade managing game logic and board interactions.
+     * @param origin The original position of the totem.
+     * @param target The target position of the totem.
+     * @param totem The totem to be moved.
      */
     public MoveCmd(ModelFacade modelFacade, Position origin, Position target, Totem totem) {
         this.modelFacade = modelFacade;
@@ -31,7 +30,7 @@ public class MoveCmd implements Command {
     }
 
     /**
-     * Executes the move command, moving the totem to the target position.
+     * Executes the move command by moving the totem to the target position.
      */
     @Override
     public void execute() {
@@ -39,21 +38,19 @@ public class MoveCmd implements Command {
     }
 
     /**
-     * Reverses the move command (undo operation),
-     * moving the totem back to its original position.
+     * Undoes the move command by moving the totem back to its original position.
      */
     @Override
     public void unexecute() {
         modelFacade.moveTotem(totem, origin);
     }
 
-    /**
-     * Provides a string representation of the command, primarily for debugging purposes.
-     *
-     * @return a string describing the move command.
-     */
     @Override
     public String toString() {
-        return "The totem is placed in its previous position: " + origin + ".";
+        return "MoveCmd{" +
+                "origin=" + origin +
+                ", target=" + target +
+                ", totem=" + totem +
+                '}';
     }
 }
