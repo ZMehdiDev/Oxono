@@ -1,5 +1,9 @@
-oxono_g62761
-oxono_g62761.Controller
-oxono_g62761.Model
-oxono_g62761.Model.Command
-oxono_g62761.View
+oxono_g62761.console
+oxono_g62761.console.controller
+oxono_g62761.console.view
+oxono_g62761.model.command
+oxono_g62761.model.entities
+oxono_g62761.model.facade
+oxono_g62761.model.observer
+oxono_g62761.model.services
+oxono_g62761.model.strategy
