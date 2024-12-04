@@ -1,23 +1,27 @@
 package oxono_g62761.model.entities;
 
+import oxono_g62761.model.observer.Observable;
+import oxono_g62761.model.observer.Observer;
+
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
 
 /**
  * Manages all the logistics of the rules on the board:
- * the totems, the tokens, and the movement that are valid or not.
+ * the totems, the tokens, and the validation of movements.
+ * This class implements {@link Observable} to allow updates
+ * to observers when significant changes occur in the game state.
  *
  * @author Zak
  */
-public class Board {
+public class Board implements Observable {
 
     // Attributes===================================================
-    private final Pawn[][] grid;
-    private Totem lastMovedTotem;
+    private final Pawn[][] grid; // The grid representing the game board
+    private Totem lastMovedTotem; // Keeps track of the last moved totem
     private final Player playerPink;
     private final Player playerBlack;
-    private Player currentPlayer;
+    private Player currentPlayer; // The current player
     private final Totem totemX = new Totem(Symbol.X, ConsoleColors.CYAN);
     private final Totem totemO = new Totem(Symbol.O, ConsoleColors.CYAN);
     //==============================================================
@@ -36,6 +40,11 @@ public class Board {
     }
     //==============================================================
 
+    /**
+     * Creates a deep copy of the game board grid.
+     *
+     * @return A copy of the grid.
+     */
     public Pawn[][] getGridCopy() {
         int rows = grid.length;
         int cols = grid[0].length;
@@ -45,10 +54,26 @@ public class Board {
             System.arraycopy(grid[i], 0, gridCopy[i],
                     0, cols);
         }
-
         return gridCopy;
     }
 
+    /**
+     * Retrieves a totem based on its symbol.
+     *
+     * @param symbol The symbol of the totem (X or O).
+     * @return The corresponding totem.
+     * @throws IllegalArgumentException If the symbol is invalid.
+     */
+    public Totem getTotemBySymbol(Symbol symbol) {
+        if (symbol == Symbol.X) {
+            return getTotemX();
+        } else if (symbol == Symbol.O) {
+            return getTotemO();
+        }
+        throw new IllegalArgumentException("Invalid symbol for a totem: " + symbol);
+    }
+
+    // Getters for Totems and Players ==============================
     public Totem getTotemX() {
         return totemX;
     }
@@ -76,12 +101,13 @@ public class Board {
     public Player getPlayerBlack() {
         return playerBlack;
     }
-    //Base checks
+
+    // Board Validation Methods ====================================
     /**
      * Checks if a given position is empty.
      *
      * @param pos The position to check.
-     * @return True if the cell is empty, false otherwise.
+     * @return True if the position is empty, false otherwise.
      */
     public boolean isEmpty(Position pos) {
         return grid[pos.x()][pos.y()] == null;
@@ -172,12 +198,10 @@ public class Board {
         else {
             throw new IllegalArgumentException("Diagonal moves are not allowed");
         }
-
         return true;
     }
 
-    //Board state
-
+    // Movement Methods ============================================
     public void setLastMovedTotem(Totem lastMovedTotem) {
         this.lastMovedTotem = lastMovedTotem;
     }
@@ -215,7 +239,7 @@ public class Board {
      * Checks if the given position is the first empty cell after an obstacle
      * from the totem's current position.
      *
-     * @return True if the target position is the first empty cell after an obstacle, false otherwise.
+     * @return The first empty position after an obstacle
      */
     public Position findFirstEmptyAfterObstacles(Position start, Position target) {
         int directionX = Integer.signum(target.x() - start.x());
@@ -310,26 +334,43 @@ public class Board {
             if (grid[x][y] == null || !grid[x][y].getSymbol().equals(symbol) || !(grid[x][y] instanceof Token)) {
                 break; // Stop if the cell is empty or doesn't match the symbol
             }
-
             count++;
             x += deltaX;
             y += deltaY;
         }
-
         return count;
     }
 
+    // Movement Methods ============================================
+    /**
+     * Moves a totem to a specified position.
+     *
+     * @param totem The totem to move.
+     * @param pos   The target position.
+     */
     public void moveTotem(Totem totem, Position pos){
         Position previousPos = whereIsTotem(totem);
         grid[pos.x()][pos.y()] = totem;
         grid[previousPos.x()][previousPos.y()] = null;
     }
 
+    /**
+     * Inserts a token at a specified position.
+     *
+     * @param token The token to insert.
+     * @param pos   The target position.
+     */
     public void insertToken(Token token, Position pos){
         grid[pos.x()][pos.y()] = token;
 
     }
 
+    /**
+     * This method check each cases of the board to see
+     * if it's full
+     *
+     * @return True if the board is full, false otherwise
+     */
     public boolean isBoardFull(){
         for (int col = 0; col < grid.length; col++) {
             for (Pawn[] pawn : grid) {
@@ -340,14 +381,22 @@ public class Board {
         }
         return true;
     }
+
+    /**
+     * This method return the pawn at the give position
+     *
+     * @param position Position where we want to check the pawn
+     * @return The pawn at this position
+     */
     public Pawn getPawnAt(Position position){
         return grid[position.x()][position.y()];
     }
 
     /**
-     * Removes the token at a specified position from the board.
+     * Removes a token from a specified position.
      *
      * @param pos The position to remove the token from.
+     * @throws IllegalArgumentException If the position is out of bounds or empty.
      */
     public void removeToken(Position pos) {
         if (isPosOut(pos)) {
@@ -360,4 +409,19 @@ public class Board {
     }
 
 
+
+    @Override
+    public void addObserver(Observer observer) {
+
+    }
+
+    @Override
+    public void removeObserver(Observer observer) {
+
+    }
+
+    @Override
+    public void notifyObservers() {
+
+    }
 }

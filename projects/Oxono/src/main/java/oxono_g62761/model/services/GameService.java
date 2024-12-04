@@ -2,52 +2,52 @@ package oxono_g62761.model.services;
 
 import oxono_g62761.model.entities.*;
 
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- *
- * Implements the logic game rules
- *
+ * Implements the core game logic and rules.
  */
 public class GameService {
 
-    private boolean tokenHasBeenMoved = false;
     private boolean totemHasBeenMoved = false;
     private final Board board;
 
+    /**
+     * Constructs a GameService instance with the specified board.
+     *
+     * @param board The game board on which the rules will be applied.
+     */
     public GameService(Board board) {
         this.board = board;
     }
 
     /**
-     * Checks if a move is valid according to the game rules.
+     * Checks if moving a totem to a target position is valid.
      *
-     * @param targetPos The targetPosition the totem is moving to.
-     * @param totem The totem being moved.
+     * @param totem     The totem being moved.
+     * @param targetPos The target position for the move.
      * @return True if the move is valid, false otherwise.
      */
     public boolean isValidMoveTotem(Totem totem, Position targetPos) {
         Position currentPos = board.whereIsTotem(totem);
 
-        // Vérifie si la position est hors limites
         if (board.isPosOut(targetPos)) {
             throw new IllegalArgumentException("Position out of bounds: (" + targetPos.x() + ", " + targetPos.y() + ")");
         }
 
-        // Vérifie si le totem est enclavé
         if (board.isEnclave(currentPos)) {
             Position firstEmpty = board.findFirstEmptyAfterObstacles(currentPos, targetPos);
             if (firstEmpty == null || !firstEmpty.equals(targetPos)) {
                 throw new IllegalArgumentException("The totem must stop at the first free cell after obstacles.");
             }
-            return true; // Le saut est valide
+            return true;
         }
 
-        // Vérifie le chemin dégagé
         if (!board.isPathClear(targetPos, totem)) {
             throw new IllegalArgumentException("Path is not clear to the target position.");
         }
 
-        // Vérifie que la position cible est vide
         if (!board.isEmpty(targetPos)) {
             throw new IllegalArgumentException("Target position is already occupied.");
         }
@@ -55,13 +55,12 @@ public class GameService {
         return true;
     }
 
-
     /**
-     * Checks if the insertion of a token is valid based on the game rules.
+     * Checks if inserting a token at the target position is valid.
      *
-     * @param targetPos Position where we want to insert the token.
-     * @param token The token to be inserted.
-     * @return True if all the rules are respected, false otherwise.
+     * @param token     The token to be inserted.
+     * @param targetPos The position where the token will be placed.
+     * @return True if the insertion is valid, false otherwise.
      */
     public boolean isValidInsertToken(Token token, Position targetPos) {
 
@@ -70,19 +69,18 @@ public class GameService {
         } else if (!board.isEmpty(targetPos)) {
             throw new IllegalArgumentException("Position isn't empty");
         } else if (board.getLastMovedTotem().getSymbol() != token.getSymbol()) {
-            throw new IllegalArgumentException("The symbol of the token is not " +
-                    "the same as the one of the last totem moved");
+            throw new IllegalArgumentException("The symbol of the token is not the same as the last moved totem.");
         } else if (board.isTotemAround(targetPos)) {
-            throw new IllegalArgumentException("There's no totem around this targetPosition");
+            throw new IllegalArgumentException("There's no totem around this target position.");
         } else if (!totemHasBeenMoved) {
-            throw new IllegalArgumentException("No one totem has been moved");
-        }else{
+            throw new IllegalArgumentException("No totem has been moved.");
+        } else {
             return true;
         }
     }
 
     /**
-     * This method switch the current player with the other one
+     * Switches the current player to the other player.
      */
     public void switchPlayer() {
         Player currentPlayer = board.getCurrentPlayer();
@@ -94,52 +92,136 @@ public class GameService {
     }
 
     /**
-     * This method move the totem on the board if all the conditions are required
+     * Moves a totem to a target position if the move is valid.
      *
-     * @param totem Totem to move
-     * @param targetPos Position that the player want to reach
+     * @param totem     The totem to move.
+     * @param targetPos The target position for the move.
      */
-    public void moveTotem(Totem totem, Position targetPos){
-        if (isValidMoveTotem(totem, targetPos)){
+    public void moveTotem(Totem totem, Position targetPos) {
+        if (isValidMoveTotem(totem, targetPos)) {
             board.moveTotem(totem, targetPos);
             board.setLastMovedTotem(totem);
             totemHasBeenMoved = true;
-        }else{
-            throw new IllegalArgumentException("The condition to move a totem are not required");
+        } else {
+            throw new IllegalArgumentException("The conditions to move a totem are not met.");
         }
     }
 
     /**
-     * This method insert a token on the board if all the condition are required
+     * Inserts a token at the specified position if the insertion is valid.
      *
-     * @param targetPos Position that we want to reach
+     * @param targetPos The position where the token will be placed.
      */
-    public void insertToken(Position targetPos){
-            Player currentPlayer = board.getCurrentPlayer();
-            Totem lastMovedTotem = board.getLastMovedTotem();
+    public void insertToken(Position targetPos) {
+        Player currentPlayer = board.getCurrentPlayer();
+        Totem lastMovedTotem = board.getLastMovedTotem();
 
+        Symbol requiredSymbol = lastMovedTotem.getSymbol();
+        Token tokenToInsert = currentPlayer.getNbTokens().stream()
+                .filter(token -> token.getSymbol().equals(requiredSymbol))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No tokens of symbol '" + requiredSymbol + "' available."));
 
-
-            // Récupérer un jeton correspondant au symbole du totem déplacé
-            Symbol requiredSymbol = lastMovedTotem.getSymbol();
-            Token tokenToInsert = currentPlayer.getNbTokens().stream()
-                    .filter(token -> token.getSymbol().equals(requiredSymbol))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("No tokens of symbol '" + requiredSymbol + "' available."));
-
-            // Valider et insérer le jeton
-            if (isValidInsertToken(tokenToInsert, targetPos)) {
-                board.insertToken(tokenToInsert, targetPos); // Insérer le jeton sur le plateau
-                currentPlayer.decreaseToken(tokenToInsert); // Retirer le jeton du joueur
-            } else {
-                throw new IllegalArgumentException("Invalid token placement.");
-            }
+        if (isValidInsertToken(tokenToInsert, targetPos)) {
+            board.insertToken(tokenToInsert, targetPos);
+            currentPlayer.decreaseToken(tokenToInsert);
+        } else {
+            throw new IllegalArgumentException("Invalid token placement.");
         }
+    }
 
-    public boolean won(Position lastMove){
+    /**
+     * Checks if the current move results in a win.
+     *
+     * @param lastMove The position of the last move.
+     * @return True if the move results in a win, false otherwise.
+     */
+    public boolean won(Position lastMove) {
         return board.checkFourLine(lastMove);
     }
 
+    /**
+     * Retrieves all valid positions where the specified totem can move.
+     *
+     * @param totem The totem for which valid positions are being calculated.
+     * @return A list of valid positions.
+     */
+    public List<Position> getValidTotemPositions(Totem totem) {
+        List<Position> validPositions = new ArrayList<>();
+        Position totemPosition = board.whereIsTotem(totem);
 
+        if (board.isEnclave(totemPosition)) {
+            int[][] directions = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+            for (int[] dir : directions) {
+                int x = totemPosition.x();
+                int y = totemPosition.y();
+                boolean encounteredObstacle = false;
 
+                while (true) {
+                    x += dir[0];
+                    y += dir[1];
+                    Position currentPos = new Position(x, y);
+
+                    if (board.isPosOut(currentPos)) {
+                        break;
+                    }
+
+                    if (board.isEmpty(currentPos)) {
+                        if (encounteredObstacle) {
+                            validPositions.add(currentPos);
+                        }
+                        break;
+                    } else if (!(board.getPawnAt(currentPos) instanceof Token)) {
+                        break;
+                    } else {
+                        encounteredObstacle = true;
+                    }
+                }
+            }
+            return validPositions;
+        }
+
+        for (int x = 0; x < board.getGridCopy().length; x++) {
+            for (int y = 0; y < board.getGridCopy()[0].length; y++) {
+                Position targetPosition = new Position(x, y);
+                try {
+                    if (isValidMoveTotem(totem, targetPosition)) {
+                        validPositions.add(targetPosition);
+                    }
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
+        return validPositions;
+    }
+
+    /**
+     * Retrieves all valid positions where a token can be inserted.
+     *
+     * @return A list of valid positions.
+     */
+    public List<Position> getValidTokenPositions() {
+        List<Position> validPositions = new ArrayList<>();
+        Player currentPlayer = board.getCurrentPlayer();
+        Totem lastMovedTotem = board.getLastMovedTotem();
+
+        Symbol requiredSymbol = lastMovedTotem.getSymbol();
+        Token tokenToInsert = currentPlayer.getNbTokens().stream()
+                .filter(token -> token.getSymbol().equals(requiredSymbol))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No tokens of symbol '" + requiredSymbol + "' available."));
+
+        for (int x = 0; x < board.getGridCopy().length; x++) {
+            for (int y = 0; y < board.getGridCopy()[0].length; y++) {
+                Position targetPosition = new Position(x, y);
+                try {
+                    if (isValidInsertToken(tokenToInsert, targetPosition)) {
+                        validPositions.add(targetPosition);
+                    }
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
+        return validPositions;
+    }
 }
