@@ -2,6 +2,8 @@ package oxono_g62761.model.facade;
 
 import oxono_g62761.model.command.Command;
 import oxono_g62761.model.command.CommandMgr;
+import oxono_g62761.model.command.InsertCmd;
+import oxono_g62761.model.command.MoveCmd;
 import oxono_g62761.model.entities.*;
 import oxono_g62761.model.observer.Observer;
 import oxono_g62761.model.services.GameService;
@@ -26,9 +28,9 @@ public class ModelFacade implements Observable {
     /**
      * Constructs a new ModelFacade and initializes its components.
      */
-    public ModelFacade() {
+    public ModelFacade(int boardSize) {
         this.commandMgr = new CommandMgr(new Stack<>(), new Stack<>());
-        this.board = new Board();
+        this.board = new Board(boardSize);
         this.gameService = new GameService(board);
         this.observers = new ArrayList<>();
     }
@@ -55,7 +57,6 @@ public class ModelFacade implements Observable {
     }
 
     // Game Logic Methods
-
     /**
      * Retrieves the current state of the game board.
      *
@@ -92,7 +93,9 @@ public class ModelFacade implements Observable {
      * @param pos The target position.
      */
     public void moveTotem(Totem totem, Position pos) {
-        gameService.moveTotem(totem, pos);
+        MoveCmd moveCmd = new MoveCmd(gameService, getTotemPosition(totem), pos, totem);
+        commandMgr.Do(moveCmd);
+        notifyObservers();
     }
 
     /**
@@ -101,7 +104,9 @@ public class ModelFacade implements Observable {
      * @param pos The position where the token will be placed.
      */
     public void insertToken(Position pos) {
-        gameService.insertToken(pos);
+        InsertCmd insertCmd = new InsertCmd(gameService, board,pos);
+        commandMgr.Do(insertCmd);
+        notifyObservers();
     }
 
     /**
@@ -120,6 +125,10 @@ public class ModelFacade implements Observable {
      */
     public Player getCurrentPlayer() {
         return board.getCurrentPlayer();
+    }
+
+    public Player getOtherPlayer(){
+        return board.getOtherPlayer();
     }
 
     /**
@@ -181,17 +190,6 @@ public class ModelFacade implements Observable {
     }
 
     /**
-     * Executes a given command and adds it to the command manager.
-     * Notifies observers after execution.
-     *
-     * @param command The command to be executed.
-     */
-    public void doAction(Command command) {
-        commandMgr.Do(command);
-        notifyObservers();
-    }
-
-    /**
      * Retrieves the pawn at a specified position on the board.
      *
      * @param position The position to check.
@@ -201,12 +199,8 @@ public class ModelFacade implements Observable {
         return board.getPawnAt(position);
     }
 
-    /**
-     * Removes a token from a specified position on the board.
-     *
-     * @param position The position to remove the token from.
-     */
-    public void removeToken(Position position) {
-        board.removeToken(position);
+    public void isUndo(boolean undo){
+        gameService.setUndo(undo);
     }
+
 }

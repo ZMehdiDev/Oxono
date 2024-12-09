@@ -42,7 +42,7 @@ public class ConsoleView implements Observer {
             System.out.print(" " + (row + 1) + " |");
             for (int col = 0; col < cols; col++) {
                 if (board[row][col] != null) {
-                    System.out.print(" " + board[row][col].getDisplayValue() + " |");
+                    System.out.print(" " + board[row][col] + " |");
                 } else {
                     System.out.print("   |");
                 }

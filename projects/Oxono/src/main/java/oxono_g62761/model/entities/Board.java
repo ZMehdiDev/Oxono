@@ -14,7 +14,7 @@ import java.util.List;
  *
  * @author Zak
  */
-public class Board implements Observable {
+public class Board{
 
     // Attributes===================================================
     private final Pawn[][] grid; // The grid representing the game board
@@ -22,6 +22,7 @@ public class Board implements Observable {
     private final Player playerPink;
     private final Player playerBlack;
     private Player currentPlayer; // The current player
+    private Player otherPlayer;
     private final Totem totemX = new Totem(Symbol.X, ConsoleColors.CYAN);
     private final Totem totemO = new Totem(Symbol.O, ConsoleColors.CYAN);
     //==============================================================
@@ -29,14 +30,22 @@ public class Board implements Observable {
     /**
      * Initializes the game board and the starting position of the totems
      */
-    public Board() {
-        int size = 6;
+    public Board(int size) {
+        if (size <= 3) {
+            throw new IllegalArgumentException("Board size must be at least 3x3.");
+        }
+
         this.grid = new Pawn[size][size];
-        grid[2][2] = this.totemX;
-        grid[3][3] = this.totemO;
+        int mid = size / 2;
+
+        // Place the totems at initial positions
+        grid[mid - 1][mid - 1] = totemX; // Adjust positions for dynamic size
+        grid[mid][mid] = totemO;
+
         this.playerPink = new Player(Color.PINK);
         this.playerBlack = new Player(Color.BLACK);
         this.currentPlayer = playerPink;
+        this.otherPlayer = playerBlack;
     }
     //==============================================================
 
@@ -88,6 +97,10 @@ public class Board implements Observable {
 
     public Player getCurrentPlayer() {
         return currentPlayer;
+    }
+
+    public Player getOtherPlayer() {
+        return otherPlayer;
     }
 
     public void setCurrentPlayer(Player currentPlayer) {
@@ -422,22 +435,5 @@ public class Board implements Observable {
             throw new IllegalArgumentException("No token to remove at position (" + pos.x() + ", " + pos.y() + ").");
         }
         grid[pos.x()][pos.y()] = null; // Enlève le token de la position
-    }
-
-
-
-    @Override
-    public void addObserver(Observer observer) {
-
-    }
-
-    @Override
-    public void removeObserver(Observer observer) {
-
-    }
-
-    @Override
-    public void notifyObservers() {
-
     }
 }

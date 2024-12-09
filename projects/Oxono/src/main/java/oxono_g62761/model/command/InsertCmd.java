@@ -1,8 +1,10 @@
 package oxono_g62761.model.command;
 
+import oxono_g62761.model.entities.Board;
 import oxono_g62761.model.facade.ModelFacade;
 import oxono_g62761.model.entities.Position;
 import oxono_g62761.model.entities.Token;
+import oxono_g62761.model.services.GameService;
 
 /**
  * Command implementation for inserting a token into the game board.
@@ -10,17 +12,19 @@ import oxono_g62761.model.entities.Token;
  */
 public class InsertCmd implements Command {
 
-    private final ModelFacade modelFacade;
+    private final GameService gameService;
+    private final Board board;
     private final Position position;
 
     /**
      * Constructs an Insert Command for a specific token insertion at a given position.
      *
-     * @param modelFacade the facade managing the game state.
+     * @param gameService the facade managing the game state.
      * @param position    the position where the token will be inserted.
      */
-    public InsertCmd(ModelFacade modelFacade, Position position) {
-        this.modelFacade = modelFacade;
+    public InsertCmd(GameService gameService, Board board, Position position) {
+        this.gameService = gameService;
+        this.board = board;
         this.position = position;
     }
 
@@ -29,7 +33,7 @@ public class InsertCmd implements Command {
      */
     @Override
     public void execute() {
-        modelFacade.insertToken(position);
+        gameService.insertToken(position);
     }
 
     /**
@@ -39,12 +43,11 @@ public class InsertCmd implements Command {
     @Override
     public void unexecute() {
         // Retrieve the token from the specified position
-        Token tokenToRemove = (Token) modelFacade.getPawnAt(position);
-
+        Token tokenToRemove = (Token) board.getPawnAt(position);
         // Remove the token from the board
-        modelFacade.removeToken(position);
+        board.removeToken(position);
 
         // Return the token to the current player's inventory
-        modelFacade.getCurrentPlayer().addToken(tokenToRemove);
+        board.getCurrentPlayer().addToken(tokenToRemove);
     }
 }

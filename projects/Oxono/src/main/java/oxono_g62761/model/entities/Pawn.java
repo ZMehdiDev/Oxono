@@ -42,9 +42,9 @@ public class Pawn {
      *
      * @return The formatted string representing the Pawn for the console.
      */
-    public String getDisplayValue() {
-        return color + symbol + ConsoleColors.RESET;
-    }
+//    public String getDisplayValue() {
+//        return color + symbol + ConsoleColors.RESET;
+//    }
 
     /**
      * Returns a string representation of the Pawn.

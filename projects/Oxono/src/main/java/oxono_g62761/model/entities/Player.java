@@ -120,4 +120,15 @@ public class Player {
     public boolean isHuman() {
         return strategy == null;
     }
+
+    public int getIntTokens(){
+        return getNbTokens().size();
+    }
+
+    @Override
+    public String toString() {
+        return "Player{" +
+                "color=" + color +
+                '}';
+    }
 }

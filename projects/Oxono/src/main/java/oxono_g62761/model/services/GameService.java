@@ -11,6 +11,9 @@ import java.util.List;
 public class GameService {
 
     private boolean totemHasBeenMoved = false;
+    private boolean tokenHasBeenMoved = false;
+    private boolean isFirstMoveOfTheGame = true;
+    private boolean undo = false;
     private final Board board;
 
     /**
@@ -20,6 +23,10 @@ public class GameService {
      */
     public GameService(Board board) {
         this.board = board;
+    }
+
+    public void setUndo(boolean undo) {
+        this.undo = undo;
     }
 
     /**
@@ -83,11 +90,13 @@ public class GameService {
      * Switches the current player to the other player.
      */
     public void switchPlayer() {
-        Player currentPlayer = board.getCurrentPlayer();
-        if (currentPlayer.getColor() == Color.PINK) {
-            board.setCurrentPlayer(board.getPlayerBlack());
-        } else {
-            board.setCurrentPlayer(board.getPlayerPink());
+        if (tokenHasBeenMoved) {
+            Player currentPlayer = board.getCurrentPlayer();
+            if (currentPlayer.getColor() == Color.PINK) {
+                board.setCurrentPlayer(board.getPlayerBlack());
+            } else {
+                board.setCurrentPlayer(board.getPlayerPink());
+            }
         }
     }
 
@@ -98,12 +107,17 @@ public class GameService {
      * @param targetPos The target position for the move.
      */
     public void moveTotem(Totem totem, Position targetPos) {
-        if (isValidMoveTotem(totem, targetPos)) {
-            board.moveTotem(totem, targetPos);
-            board.setLastMovedTotem(totem);
-            totemHasBeenMoved = true;
-        } else {
-            throw new IllegalArgumentException("The conditions to move a totem are not met.");
+        if (tokenHasBeenMoved || isFirstMoveOfTheGame || undo) {
+            if (isValidMoveTotem(totem, targetPos)) {
+                board.moveTotem(totem, targetPos);
+                board.setLastMovedTotem(totem);
+                totemHasBeenMoved = true;
+                isFirstMoveOfTheGame = false;
+            } else {
+                throw new IllegalArgumentException("The conditions to move a totem are not met.");
+            }
+        }else {
+            throw new IllegalArgumentException("No token has been moved just before");
         }
     }
 
@@ -125,6 +139,7 @@ public class GameService {
         if (isValidInsertToken(tokenToInsert, targetPos)) {
             board.insertToken(tokenToInsert, targetPos);
             currentPlayer.decreaseToken(tokenToInsert);
+            tokenHasBeenMoved = true;
         } else {
             throw new IllegalArgumentException("Invalid token placement.");
         }

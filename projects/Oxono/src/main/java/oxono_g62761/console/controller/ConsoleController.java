@@ -1,8 +1,6 @@
 package oxono_g62761.console.controller;
 
 import oxono_g62761.console.view.ConsoleView;
-import oxono_g62761.model.command.InsertCmd;
-import oxono_g62761.model.command.MoveCmd;
 import oxono_g62761.model.entities.*;
 import oxono_g62761.model.facade.ModelFacade;
 import oxono_g62761.model.strategy.RandomStrategy;
@@ -26,11 +24,12 @@ public class ConsoleController {
      * Constructs a new ConsoleController, initializing the model and view components.
      */
     public ConsoleController() {
-        this.modelFacade = new ModelFacade();
-        this.consoleView = new ConsoleView();
-        this.modelFacade.addObserver(consoleView);
-
+        this.consoleView = new ConsoleView(); // Initialise consoleView en premier
+        int boardSize = getBoardSize(); // Appelle getBoardSize après que consoleView est initialisé
+        this.modelFacade = new ModelFacade(boardSize); // Passe la taille du tableau au ModelFacade
+        this.modelFacade.addObserver(consoleView); // Ajoute consoleView comme observer
     }
+
 
     /**
      * Initialize and manage the procedure of the game
@@ -124,9 +123,7 @@ public class ConsoleController {
                 int posY = consoleView.capturePos("Now a Y valid position: ");
                 Position targetPos = new Position(posX - 1, posY - 1);
                 try {
-                    Position totemPos = modelFacade.getTotemPosition(totem);
-                    MoveCmd moveCmd = new MoveCmd(modelFacade, totemPos, targetPos, totem);
-                    modelFacade.doAction(moveCmd);
+                   modelFacade.moveTotem(totem, targetPos);
                     isPosOk = true;
 
                     consoleView.displayMessage("Totem moved successfully to (" + posX + ", " + posY + ").");
@@ -189,8 +186,7 @@ public class ConsoleController {
             Position targetPos = new Position(posX - 1, posY - 1);
 
             try {
-                InsertCmd insertCmd = new InsertCmd(modelFacade, targetPos);
-                modelFacade.doAction(insertCmd);
+                modelFacade.insertToken(targetPos);
                 consoleView.displayMessage("Token placed successfully at (" + posX + ", " + posY + ").");
                 consoleView.displayBoard(modelFacade.getBoardState());
 
@@ -255,6 +251,7 @@ public class ConsoleController {
      */
     public void undoLastCommand() {
         try {
+            modelFacade.isUndo(true);
             modelFacade.undoAction();
             consoleView.displayMessage("Last action undone.");
         } catch (IllegalArgumentException e) {
@@ -341,12 +338,14 @@ public class ConsoleController {
         }
             if (nbPlayer == 1) {
                 // Configure player BLACK as a bot
-                modelFacade.switchPlayer();
-                Player botPlayer = modelFacade.getCurrentPlayer(); // Assuming BLACK is the first player
-                modelFacade.switchPlayer();
+                Player botPlayer = modelFacade.getOtherPlayer(); // Assuming BLACK is the first player
                 botPlayer.setStrategy(new RandomStrategy(modelFacade));
                 return true;
             }
         return false;
+    }
+
+    private int getBoardSize(){
+        return consoleView.capturePos("Choose your board size: ");
     }
 }
