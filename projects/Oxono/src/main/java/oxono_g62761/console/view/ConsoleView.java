@@ -138,7 +138,7 @@ public class ConsoleView implements Observer {
      */
     @Override
     public void update(Object data) {
-        if (data instanceof Pawn[][] board) {
+        if (data instanceof Pawn[][]) {
             System.out.println("ConsoleView: The game state has been updated.");
         } else {
             displayError("Unsupported update data type.");

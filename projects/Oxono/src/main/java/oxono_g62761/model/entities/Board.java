@@ -321,49 +321,74 @@ public class Board{
 
     //Research and alignment
     /**
-     * Checks if there are four consecutive tokens of the same symbol in a line (horizontal or vertical).
+     * Checks if there are four consecutive tokens of the same symbol or color in a line (horizontal or vertical).
      *
      * @param pos The starting position to check.
-     * @return True if there are four consecutive tokens in a line, false otherwise.
+     * @return True if there are four consecutive tokens in a line with the same symbol or color, false otherwise.
      */
     public boolean checkFourLine(Position pos) {
-        if (isEmpty(pos)) {
-            return false; // No piece at this position
+        if (isEmpty(pos) || !(grid[pos.x()][pos.y()] instanceof Token)) {
+            return false; // No token at this position
         }
 
+        // Retrieve the symbol and color at the given position
         Symbol symbol = grid[pos.x()][pos.y()].getSymbol();
+        Color color = ((Token) grid[pos.x()][pos.y()]).getColor();
 
-        int countX = 1; // Include the starting position
-        countX += countInDirection(pos.x(), pos.y(), -1, 0, symbol); // Left
-        countX += countInDirection(pos.x(), pos.y(), 1, 0, symbol);  // Right
+        // Check horizontally
+        int countXSymbol = 1; // Include the starting position
+        countXSymbol += countInDirection(pos.x(), pos.y(), -1, 0, symbol, null); // Left by symbol
+        countXSymbol += countInDirection(pos.x(), pos.y(), 1, 0, symbol, null);  // Right by symbol
 
-        int countY = 1; // Include the starting position
-        countY += countInDirection(pos.x(), pos.y(), 0, -1, symbol); // Up
-        countY += countInDirection(pos.x(), pos.y(), 0, 1, symbol);  // Down
+        int countXColor = 1; // Include the starting position
+        countXColor += countInDirection(pos.x(), pos.y(), -1, 0, null, color); // Left by color
+        countXColor += countInDirection(pos.x(), pos.y(), 1, 0, null, color);  // Right by color
 
-        return countX >= 4 || countY >= 4; // Win if 4 in a row horizontally or vertically
+        // Check vertically
+        int countYSymbol = 1; // Include the starting position
+        countYSymbol += countInDirection(pos.x(), pos.y(), 0, -1, symbol, null); // Up by symbol
+        countYSymbol += countInDirection(pos.x(), pos.y(), 0, 1, symbol, null);  // Down by symbol
+
+        int countYColor = 1; // Include the starting position
+        countYColor += countInDirection(pos.x(), pos.y(), 0, -1, null, color); // Up by color
+        countYColor += countInDirection(pos.x(), pos.y(), 0, 1, null, color);  // Down by color
+
+        // Return true if 4 or more tokens are aligned by symbol or by color
+        return countXSymbol >= 4 || countXColor >= 4 || countYSymbol >= 4 || countYColor >= 4;
     }
 
     /**
-     * Counts the number of consecutive tokens of the same symbol in a specific direction from a starting position.
+     * Counts the number of consecutive tokens of the same symbol or color in a specific direction from a starting position.
      *
      * @param startX The x-coordinate of the starting position.
      * @param startY The y-coordinate of the starting position.
      * @param deltaX The change in x-coordinate for the direction.
      * @param deltaY The change in y-coordinate for the direction.
-     * @param symbol The symbol of the tokens to count.
+     * @param symbol The symbol of the tokens to count (null if counting by color).
+     * @param color The color of the tokens to count (null if counting by symbol).
      * @return The count of consecutive tokens in the specified direction.
      */
-    public int countInDirection(int startX, int startY, int deltaX, int deltaY, Symbol symbol) {
+    public int countInDirection(int startX, int startY, int deltaX, int deltaY, Symbol symbol, Color color) {
         int count = 0;
         int x = startX + deltaX;
         int y = startY + deltaY;
 
         while (x >= 0 && x < grid.length && y >= 0 && y < grid[0].length) {
-            if (grid[x][y] == null || !grid[x][y].getSymbol().equals(symbol) || !(grid[x][y] instanceof Token)) {
-                break; // Stop if the cell is empty or doesn't match the symbol
+            Pawn currentPawn = grid[x][y];
+
+            // Stop if the cell is empty or not a Token
+            if (!(currentPawn instanceof Token token)) {
+                break;
             }
-            count++;
+
+            // Check if the token matches the symbol or the color
+            if ((token.getSymbol().equals(symbol)) ||
+                    (token.getColor().equals(color))) {
+                count++;
+            } else {
+                break; // Stop if it doesn't match
+            }
+
             x += deltaX;
             y += deltaY;
         }
@@ -393,6 +418,20 @@ public class Board{
         grid[pos.x()][pos.y()] = token;
 
     }
+
+    /**
+     * Renvoie le prochain jeton disponible pour le joueur et le retire de l'inventaire.
+     *
+     * @return Le prochain jeton.
+     * @throws IllegalStateException si le joueur n'a plus de jetons disponibles.
+     */
+    public Token getNextToken() {
+        if (currentPlayer.getNbTokens().isEmpty()) {
+            throw new IllegalStateException("No more tokens available for this player.");
+        }
+        return currentPlayer.getNbTokens().removeFirst(); // Retourne et supprime le premier jeton
+    }
+
 
     /**
      * This method check each cases of the board to see

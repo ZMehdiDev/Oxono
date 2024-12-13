@@ -8,6 +8,7 @@ import oxono_g62761.model.entities.*;
 import oxono_g62761.model.observer.Observer;
 import oxono_g62761.model.services.GameService;
 import oxono_g62761.model.observer.Observable;
+import oxono_g62761.model.strategy.Strategy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -104,6 +105,7 @@ public class ModelFacade implements Observable {
      * @param pos The position where the token will be placed.
      */
     public void insertToken(Position pos) {
+        System.out.println("Inserting token at position: " + pos);
         InsertCmd insertCmd = new InsertCmd(gameService, board,pos);
         commandMgr.Do(insertCmd);
         notifyObservers();
@@ -202,5 +204,10 @@ public class ModelFacade implements Observable {
     public void isUndo(boolean undo){
         gameService.setUndo(undo);
     }
+
+    public void assignStrategyToBot(Strategy strategy) {
+        board.getOtherPlayer().setStrategy(strategy);
+    }
+
 
 }

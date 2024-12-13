@@ -1,30 +1,27 @@
 package oxono_g62761.ui.controller;
 
+import javafx.event.ActionEvent;
 import oxono_g62761.ui.view.RulesView;
+
+import java.util.function.Consumer;
 
 public class RulesController {
 
     private final RulesView rulesView;
-    private Runnable onGameStart;
+    private final Consumer<Integer> onStartGame; // Callback to notify MainApp
 
-    public RulesController(RulesView rulesView) {
+    public RulesController(RulesView rulesView, Consumer<Integer> onStartGame) {
         this.rulesView = rulesView;
+        this.onStartGame = onStartGame;
         attachEventHandlers();
     }
 
     private void attachEventHandlers() {
-        rulesView.getStartGameButton().setOnAction(event -> {
-            if (onGameStart != null) {
-                onGameStart.run();
-            }
-        });
+        rulesView.getStartGameButton().setOnAction(this::handleStartGame);
     }
 
-    public void setOnGameStart(Runnable onGameStart) {
-        this.onGameStart = onGameStart;
-    }
-
-    public int getSelectedBoardSize() {
-        return rulesView.getSelectedBoardSize();
+    private void handleStartGame(ActionEvent event) {
+        int boardSize = rulesView.getSelectedBoardSize();
+        onStartGame.accept(boardSize); // Notify MainApp to transition
     }
 }

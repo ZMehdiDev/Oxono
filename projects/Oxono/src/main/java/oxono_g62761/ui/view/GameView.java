@@ -1,65 +1,116 @@
 package oxono_g62761.ui.view;
 
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import oxono_g62761.model.entities.Color;
-import oxono_g62761.model.entities.Pawn;
-import oxono_g62761.model.entities.Totem;
+import javafx.scene.control.TextArea;
+import javafx.scene.layout.*;
+import javafx.scene.text.Font;
+import oxono_g62761.model.entities.*;
+import oxono_g62761.ui.controller.CellClickListener;
+
+import java.util.List;
 
 public class GameView {
 
     private final BorderPane root;
     private final GridPane boardGrid;
-    private final Label currentPlayerLabel;
-    private final Label remainingTokensLabel;
+    private final HBox buttonPanel;
+    private final VBox tokenInfoPanel;
+    private final VBox messagePanel;
+    private final TextArea messageBox;
     private final Button undoButton;
     private final Button redoButton;
     private final Button quitButton;
+    private CellClickListener listener;
+    private final Label playerTokenLabel;
+    private final Label colorPlayerTurn;
+    private final Label titleLabel;
 
     public GameView(int boardSize) {
-        this.root = new BorderPane();
-        this.boardGrid = new GridPane();
-        this.currentPlayerLabel = new Label();
-        this.remainingTokensLabel = new Label();
-        this.undoButton = new Button("Undo");
-        this.redoButton = new Button("Redo");
-        this.quitButton = new Button("Quit");
+        root = new BorderPane();
+        boardGrid = new GridPane();
+        buttonPanel = new HBox(10);
+        tokenInfoPanel = new VBox(15);
+        messagePanel = new VBox(5);
+        messageBox = new TextArea();
+        undoButton = new Button("Undo");
+        redoButton = new Button("Redo");
+        quitButton = new Button("Quit");
+        playerTokenLabel = new Label("Player Tokens: X = 0, O = 0");
+        colorPlayerTurn = new Label("Current Player: None");
+        titleLabel = new Label("OXONO");
 
-        initializeUI(boardSize);
+        setupLayout(boardSize);
     }
 
-    private void initializeUI(int boardSize) {
-        HBox topSection = new HBox(20, currentPlayerLabel, remainingTokensLabel);
-        topSection.setAlignment(Pos.CENTER);
+    private void setupLayout(int boardSize) {
+        double cellSize = 60;
+        double spacing = 5;
+        double totalBoardSize = (cellSize * boardSize) + (spacing * (boardSize - 1));
 
-        boardGrid.setAlignment(Pos.CENTER);
+        // Titre "OXONO"
+        titleLabel.setFont(new Font("Arial", 30));
+        titleLabel.setStyle("-fx-text-fill: cyan; -fx-font-weight: bold;");
+        titleLabel.setAlignment(Pos.CENTER);
+
+        // Plateau
+        StackPane boardWrapper = new StackPane();
+        boardWrapper.setStyle("-fx-background-color: #8646d9; -fx-padding: 30px;");
+        boardWrapper.setMinSize(totalBoardSize + 50, totalBoardSize + 50);
+        boardWrapper.setMaxSize(totalBoardSize + 50, totalBoardSize + 50);
+        boardWrapper.getChildren().add(boardGrid);
+
+        // Configuration de la grille
         boardGrid.setGridLinesVisible(true);
+        boardGrid.setHgap(spacing);
+        boardGrid.setVgap(spacing);
+        boardGrid.setAlignment(Pos.CENTER);
+
         for (int row = 0; row < boardSize; row++) {
             for (int col = 0; col < boardSize; col++) {
                 Label cell = new Label();
-                cell.setPrefSize(50, 50);
-                cell.setStyle("-fx-border-color: black; -fx-alignment: center;");
+                cell.setMinSize(cellSize, cellSize);
+                cell.setPrefSize(cellSize, cellSize);
+                cell.setStyle("-fx-background-color: #E6E6FA; -fx-border-color: #FFFFFF; -fx-alignment: center;");
                 boardGrid.add(cell, col, row);
             }
         }
 
-        HBox bottomSection = new HBox(15, undoButton, redoButton, quitButton);
-        bottomSection.setAlignment(Pos.CENTER);
+        // Configuration des informations sur les jetons
+        tokenInfoPanel.setAlignment(Pos.CENTER_LEFT);
+        tokenInfoPanel.setStyle("-fx-padding: 10px; -fx-background-color: #EFEFEF;");
+        colorPlayerTurn.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #333333;");
+        playerTokenLabel.setStyle("-fx-font-size: 18px; -fx-text-fill: #555555;");
+        tokenInfoPanel.getChildren().addAll(colorPlayerTurn, playerTokenLabel);
 
-        root.setTop(topSection);
-        root.setCenter(boardGrid);
-        root.setBottom(bottomSection);
+        // Boutons
+        buttonPanel.setAlignment(Pos.CENTER);
+        buttonPanel.getChildren().addAll(undoButton, redoButton, quitButton);
+        buttonPanel.setStyle("-fx-padding: 10px;");
+
+        // Zone de messages carrée
+        messageBox.setEditable(false);
+        // Zone de messages avec retour à la ligne automatique
+        messageBox.setWrapText(true); // Active le retour à la ligne automatique
+        messageBox.setPrefWidth(350); // Largeur = 300px
+        messageBox.setPrefHeight(500); // Hauteur = 300px (carrée)
+        messageBox.setStyle("-fx-font-size: 14px; -fx-text-fill: #444444; -fx-border-color: #CCCCCC;");
+        messagePanel.getChildren().add(messageBox);
+
+        // Organisation globale
+        VBox centerPanel = new VBox(10);
+        centerPanel.setAlignment(Pos.CENTER);
+        centerPanel.getChildren().addAll(titleLabel, boardWrapper, buttonPanel);
+
+        root.setCenter(centerPanel);
+        root.setRight(tokenInfoPanel);
+        root.setLeft(messagePanel);
     }
 
-    public void updatePlayerInfo(Color playerColor, int remainingTokens) {
-        currentPlayerLabel.setText("Current Player: " + playerColor);
-        remainingTokensLabel.setText("Remaining Tokens: " + remainingTokens);
+    public void setOnCellClicked(CellClickListener listener) {
+        this.listener = listener;
     }
 
     public void updateBoard(Pawn[][] boardState) {
@@ -67,36 +118,54 @@ public class GameView {
 
         for (int row = 0; row < boardState.length; row++) {
             for (int col = 0; col < boardState[row].length; col++) {
+
                 Label cell = new Label();
-                cell.setPrefSize(50, 50);
-                cell.setStyle("-fx-border-color: black; -fx-alignment: center;");
+                cell.setMinSize(60, 60);
+                cell.setStyle("-fx-border-color: #FFFFFF; -fx-alignment: center; -fx-font-size: 20px;");
 
                 Pawn pawn = boardState[row][col];
-                if (pawn instanceof Totem totem) {
-                    cell.setText(totem.getSymbol().toString());
-                    cell.setStyle("-fx-background-color: #4399b6;");
-                } else if (pawn != null) {
-                    cell.setText(pawn.getSymbol().toString());
+                if (pawn != null) {
+                    if (pawn instanceof Totem) {
+                        cell.setText(pawn.getSymbol().toString());
+                        cell.setStyle("-fx-background-color: cyan; -fx-border-color: #FFFFFF; -fx-alignment: center; -fx-font-size: 20px;");
+                    } else if (pawn instanceof Token token) {
+                        if (token.getColor() == Color.PINK) {
+                            cell.setText(token.getSymbol().toString());
+                            cell.setStyle("-fx-background-color: #FF69B4; -fx-border-color: #FFFFFF; -fx-alignment: center; -fx-font-size: 20px;");
+                        } else if (token.getColor() == Color.BLACK) {
+                            cell.setText(token.getSymbol().toString());
+                            cell.setStyle("-fx-background-color: #000000; -fx-text-fill: #FFFFFF; -fx-border-color: #FFFFFF; -fx-alignment: center; -fx-font-size: 20px;");
+                        }
+                    }
+                } else {
+                    cell.setText("");
+                    cell.setStyle("-fx-background-color: #8646d9; -fx-border-color: #FFFFFF; -fx-alignment: center;");
                 }
+
+                int finalRow = row;
+                int finalCol = col;
+                cell.setOnMouseClicked(event -> {
+                    if (listener != null) {
+                        listener.onClick(finalRow, finalCol, event);
+                    }
+                });
 
                 boardGrid.add(cell, col, row);
             }
         }
     }
 
-    public void setOnCellClicked(CellClickListener listener) {
-        for (int row = 0; row < boardGrid.getRowCount(); row++) {
-            for (int col = 0; col < boardGrid.getColumnCount(); col++) {
-                Label cell = (Label) boardGrid.getChildren().get(row * boardGrid.getColumnCount() + col);
-                int finalRow = row;
-                int finalCol = col;
-                cell.setOnMouseClicked(event -> listener.onCellClicked(finalRow, finalCol, event));
-            }
-        }
+    public void updatePlayerInfo(Color currentPlayerColor, int xTokens, int oTokens) {
+        colorPlayerTurn.setText("Current Player: "+ "\n" + currentPlayerColor.toString());
+        playerTokenLabel.setText("Tokens: X = " + xTokens + ", O = " + oTokens);
     }
 
-    public BorderPane getView() {
-        return root;
+    public void addMessage(String message) {
+        messageBox.appendText(message + "\n");
+    }
+
+    public void showError(String error) {
+        messageBox.appendText("[Error]: " + error + "\n");
     }
 
     public Button getUndoButton() {
@@ -111,17 +180,38 @@ public class GameView {
         return quitButton;
     }
 
-    public interface CellClickListener {
-        void onCellClicked(int row, int col, MouseEvent event);
+    public BorderPane getView() {
+        return root;
     }
 
-    public void showMessage(String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION, message);
-        alert.showAndWait();
+    /**
+     * Retrieves the cell (Label) at a specific position in the grid.
+     *
+     * @param position The position in the grid.
+     * @return The Label representing the cell, or null if not found.
+     */
+    public Label getCellAt(Position position) {
+        for (Node node : boardGrid.getChildren()) {
+            if (GridPane.getRowIndex(node) == position.x() && GridPane.getColumnIndex(node) == position.y()) {
+                return (Label) node; // Cast the Node to Label
+            }
+        }
+        return null; // Return null if the position does not exist
     }
 
-    public void showError(String errorMessage) {
-        Alert alert = new Alert(Alert.AlertType.ERROR, errorMessage);
-        alert.showAndWait();
+    public void highlightCell(Position position) {
+        Label cell = getCellAt(position); // Récupère le Label correspondant à la position
+        if (cell != null) {
+            cell.setStyle("-fx-background-color: #90EE90;"); // Exemple : vert clair
+        }
     }
+
+    public void clearHighlight() {
+        for (Node node : boardGrid.getChildren()) {
+            if (node instanceof Label cell) {
+                cell.setStyle("-fx-background-color: #E6E6FA; -fx-border-color: #FFFFFF; -fx-alignment: center;"); // Style par défaut
+            }
+        }
+    }
+
 }

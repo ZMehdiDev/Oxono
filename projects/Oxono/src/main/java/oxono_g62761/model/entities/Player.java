@@ -124,6 +124,15 @@ public class Player {
     public int getIntTokens(){
         return getNbTokens().size();
     }
+    // Retourne le prochain jeton disponible
+    public Token getNextToken() {
+        if (!nbTokens.isEmpty()) {
+            return nbTokens.removeFirst(); // Retourne et retire le premier jeton de la liste
+        } else {
+            throw new IllegalStateException("No more tokens available for player: " + color);
+        }
+    }
+
 
     @Override
     public String toString() {

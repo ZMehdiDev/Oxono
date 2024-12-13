@@ -22,4 +22,8 @@ public class Token extends Pawn {
         super(symbol, color); // Calls the parent class constructor to set the symbol and display color.
         this.color = colorPawn;
     }
+
+    public Color getColor() {
+        return color;
+    }
 }

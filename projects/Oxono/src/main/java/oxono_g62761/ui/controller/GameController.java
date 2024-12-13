@@ -1,56 +1,141 @@
 package oxono_g62761.ui.controller;
 
-import oxono_g62761.model.entities.Position;
-import oxono_g62761.model.entities.Totem;
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import oxono_g62761.model.entities.*;
 import oxono_g62761.model.facade.ModelFacade;
+import oxono_g62761.model.strategy.Strategy;
 import oxono_g62761.ui.view.GameView;
+
+import java.util.List;
+import java.util.function.Consumer;
 
 public class GameController {
 
     private final ModelFacade modelFacade;
     private final GameView gameView;
-    private Totem selectedTotem; // Totem sélectionné
+    private Totem selectedTotem;
+    private boolean isPlacementPhase = false;
+    private final Strategy botStrategy;
+    private final Consumer<Void> onReturnToRulesView; // Callback for returning to RulesView
 
-    public GameController(ModelFacade modelFacade, GameView gameView) {
+    public GameController(ModelFacade modelFacade, GameView gameView, Strategy botStrategy, Consumer<Void> onReturnToRulesView) {
         this.modelFacade = modelFacade;
         this.gameView = gameView;
+        this.botStrategy = botStrategy;
+        this.onReturnToRulesView = onReturnToRulesView;
 
-        updateView(); // Initialise la vue
-        attachEventHandlers(); // Attache les gestionnaires d'événements
-        startTurn(); // Démarre le premier tour
+        updateView(); // Initialize the view with the current game state
+        attachEventHandlers(); // Attach event listeners
+        startTurn(); // Begin the first turn
     }
 
+    int cpt = 0;
     private void attachEventHandlers() {
-        gameView.setOnCellClicked((row, col, event) -> handleCellClick(new Position(row, col)));
+        gameView.setOnCellClicked((row, col, event) -> {
+            if (modelFacade.getCurrentPlayer().isHuman()) {
+                handleCellClick(new Position(row, col));
+            }
+        });
 
         gameView.getUndoButton().setOnAction(event -> {
+            if (cpt%2 == 0) {
+                modelFacade.switchPlayer();
+                updateView();
+            }
+            cpt++;
             modelFacade.undoAction();
+            gameView.addMessage("Action undone.");
             updateView();
         });
 
         gameView.getRedoButton().setOnAction(event -> {
+            modelFacade.switchPlayer();
+            updateView();
             modelFacade.redoAction();
+            if (cpt%2 == 1){
+                modelFacade.switchPlayer();
+            }
+            cpt++;
+            gameView.addMessage("Action redone.");
             updateView();
         });
 
-        gameView.getQuitButton().setOnAction(event -> System.exit(0));
+        gameView.getQuitButton().setOnAction(event -> {
+            showForfeitAlert();
+            gameView.addMessage("Game quit by user.");
+        });
     }
 
     private void startTurn() {
-        gameView.showMessage("Clique sur le totem que tu veux bouger.");
-        selectedTotem = null;
+        if (!modelFacade.getCurrentPlayer().isHuman()) {
+            executeBotTurn();
+        } else {
+            gameView.addMessage("Player " + modelFacade.getCurrentPlayer().getColor() + ", select a totem to move.");
+            selectedTotem = null;
+            isPlacementPhase = false;
+        }
+    }
+
+    private void executeBotTurn() {
+        new Thread(() -> {
+            try {
+                Thread.sleep(500);
+
+                Totem totem = botStrategy.chooseTotem();
+                Position movePos = botStrategy.chooseTotemPosition(totem);
+                modelFacade.moveTotem(totem, movePos);
+
+                Platform.runLater(() -> {
+                    gameView.addMessage("Bot moved totem to position: " + movePos);
+                    updateView();
+                });
+
+                Thread.sleep(500);
+
+                Position tokenPos = botStrategy.chooseTokenPosition();
+                modelFacade.insertToken(tokenPos);
+
+                Platform.runLater(() -> {
+                    gameView.addMessage("Bot placed token at position: " + tokenPos);
+                    updateView();
+
+                    if (modelFacade.checkWin(tokenPos)) {
+                        showWinnerAlert("Bot");
+                    } else {
+                        modelFacade.switchPlayer();
+                        startTurn();
+                    }
+                });
+
+            } catch (Exception e) {
+                Platform.runLater(() -> gameView.showError("Bot encountered an error: " + e.getMessage()));
+            }
+        }).start();
     }
 
     private void handleCellClick(Position position) {
-        if (selectedTotem == null) {
-            handleTotemSelection(position);
-        } else if (modelFacade.getValidTotemPos(selectedTotem).contains(position)) {
-            handleTotemMove(position);
-        } else if (modelFacade.getValidInsertPos().contains(position)) {
-            handleTokenPlacement(position);
+        if (isPlacementPhase) {
+            if (modelFacade.getValidInsertPos().contains(position)) {
+                handleTokenPlacement(position);
+            } else {
+                gameView.showError("Invalid token placement. Please select a valid position.");
+            }
         } else {
-            gameView.showError("Clic invalide. Essayez encore.");
+            if (selectedTotem == null) {
+                handleTotemSelection(position);
+            } else if (modelFacade.getValidTotemPos(selectedTotem).contains(position)) {
+                handleTotemMove(position);
+                isPlacementPhase = true;
+            } else {
+                gameView.showError("Invalid click. Please try again.");
+            }
         }
+    }
+
+    private List<Position> getGoodTotemPos(Totem totem){
+        return modelFacade.getValidTotemPos(totem);
     }
 
     private void handleTotemSelection(Position position) {
@@ -58,37 +143,114 @@ public class GameController {
 
         if (totem != null) {
             selectedTotem = totem;
-            gameView.showMessage("Clique maintenant sur la case où tu veux déplacer le totem.");
+            List<Position> goodPos = getGoodTotemPos(selectedTotem);
+            for (Position pos : goodPos){
+                gameView.highlightCell(pos);
+            }
+            gameView.addMessage("Totem selected. Click on a valid position to move.");
         } else {
-            gameView.showError("Ce n'est pas un totem valide. Sélectionnez un totem.");
+            gameView.showError("Invalid totem selection. Please select one of your own totems.");
         }
     }
 
     private void handleTotemMove(Position position) {
-        modelFacade.moveTotem(selectedTotem, position);
-        selectedTotem = null;
-        gameView.showMessage("Totem déplacé. Place maintenant un de tes pions.");
-        updateView();
+        List<Position> goodPos = getGoodTotemPos(selectedTotem);
+        if (goodPos.contains(position)) {
+            modelFacade.moveTotem(selectedTotem, position);
+            selectedTotem = null;
+            gameView.addMessage("Totem moved successfully. Now place one of your tokens.");
+            updateView();
+            isPlacementPhase = true;
+            List<Position> goodInsertPos = modelFacade.getValidInsertPos();
+            for (Position pos : goodInsertPos){
+                gameView.highlightCell(pos);
+            }
+        } else {
+            gameView.showError("Invalid move. Please select a valid position.");
+        }
     }
 
     private void handleTokenPlacement(Position position) {
-        modelFacade.insertToken(position);
-        updateView();
+        if (modelFacade.getValidInsertPos().contains(position)) {
+            modelFacade.insertToken(position);
+            gameView.addMessage("Token placed at position: " + position);
 
-        if (modelFacade.checkWin(position)) {
-            gameView.showMessage("Félicitations ! " + modelFacade.getCurrentPlayer().getColor() + " a gagné !");
-            return;
+            updateView();
+
+            if (modelFacade.checkWin(position)) {
+                showWinnerAlert("Player " + modelFacade.getCurrentPlayer().getColor());
+            } else {
+                modelFacade.switchPlayer();
+                startTurn();
+            }
+        } else {
+            gameView.showError("Invalid token placement. Please select a valid position.");
         }
-
-        modelFacade.switchPlayer();
-        startTurn();
     }
 
     private void updateView() {
+        List<Integer> currentPlayerTokens = getPlayerTokens(modelFacade.getCurrentPlayer());
         gameView.updateBoard(modelFacade.getBoardState());
         gameView.updatePlayerInfo(
                 modelFacade.getCurrentPlayer().getColor(),
-                modelFacade.getCurrentPlayer().getIntTokens()
+                currentPlayerTokens.get(0),
+                currentPlayerTokens.get(1)
         );
     }
+
+    private List<Integer> getPlayerTokens(Player player) {
+        int xTokens = 0;
+        int oTokens = 0;
+
+        for (Token token : player.getNbTokens()) {
+            if (token.getSymbol() == Symbol.X) {
+                xTokens++;
+            } else if (token.getSymbol() == Symbol.O) {
+                oTokens++;
+            }
+        }
+
+        return List.of(xTokens, oTokens);
+    }
+
+    private void showWinnerAlert(String winner) {
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("Game Over");
+            alert.setHeaderText(null);
+            alert.setContentText(winner + " wins! Do you want to return to the rules screen?");
+
+            alert.showAndWait().ifPresent(response -> {
+                if (response == ButtonType.OK) {
+                    returnToRulesView();
+                } else {
+                    System.exit(0);
+                }
+            });
+        });
+    }
+
+    private void showForfeitAlert() {
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("Forfeit");
+            alert.setHeaderText(null);
+            alert.setContentText("The player "+ modelFacade.getCurrentPlayer().getColor() + " forfeit so "+ modelFacade.getOtherPlayer().getColor() + " wins!" +
+                    "Do you want to return to the rules screen?");
+
+            alert.showAndWait().ifPresent(response -> {
+                if (response == ButtonType.OK) {
+                    returnToRulesView();
+                } else {
+                    System.exit(0);
+                }
+            });
+        });
+    }
+
+    private void returnToRulesView() {
+        Platform.runLater(() -> onReturnToRulesView.accept(null));
+    }
+
+
 }

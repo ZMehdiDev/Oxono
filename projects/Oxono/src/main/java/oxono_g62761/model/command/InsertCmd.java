@@ -33,6 +33,7 @@ public class InsertCmd implements Command {
      */
     @Override
     public void execute() {
+        System.out.println("Executing insert command at: " + position);
         gameService.insertToken(position);
     }
 

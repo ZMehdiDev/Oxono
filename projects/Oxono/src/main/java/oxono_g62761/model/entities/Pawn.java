@@ -35,16 +35,6 @@ public class Pawn {
         return symbol;
     }
 
-    /**
-     * Returns a string representing the Pawn for display purposes.
-     * The returned string includes the Pawn's color and symbol,
-     * followed by a reset to the default console style.
-     *
-     * @return The formatted string representing the Pawn for the console.
-     */
-//    public String getDisplayValue() {
-//        return color + symbol + ConsoleColors.RESET;
-//    }
 
     /**
      * Returns a string representation of the Pawn.
