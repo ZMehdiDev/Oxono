@@ -206,12 +206,5 @@ public class GameView {
         }
     }
 
-    public void clearHighlight() {
-        for (Node node : boardGrid.getChildren()) {
-            if (node instanceof Label cell) {
-                cell.setStyle("-fx-background-color: #E6E6FA; -fx-border-color: #FFFFFF; -fx-alignment: center;"); // Style par défaut
-            }
-        }
-    }
 
 }

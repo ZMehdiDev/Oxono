@@ -45,7 +45,7 @@ public class CommandMgr {
             redoStack.add(command);
             System.out.println("Command moved to redoStack: " + command);
         } else {
-            System.out.println("No command to undo.");
+            throw new IllegalArgumentException("No action to undo");
         }
     }
 

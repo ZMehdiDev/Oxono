@@ -130,12 +130,24 @@ public class GameService {
         Player currentPlayer = board.getCurrentPlayer();
         Totem lastMovedTotem = board.getLastMovedTotem();
 
+        // Vérification si le totem est enclavé
+        boolean isEnclaveMove = board.isEnclave(board.whereIsTotem(lastMovedTotem));
+
         Symbol requiredSymbol = lastMovedTotem.getSymbol();
         Token tokenToInsert = currentPlayer.getNbTokens().stream()
                 .filter(token -> token.getSymbol().equals(requiredSymbol))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("No tokens of symbol '" + requiredSymbol + "' available."));
 
+        // Si le totem est enclavé, toutes les cases libres sont valides
+        if (isEnclaveMove && board.isEmpty(targetPos)) {
+            board.insertToken(tokenToInsert, targetPos);
+            currentPlayer.decreaseToken(tokenToInsert);
+            tokenHasBeenMoved = true;
+            return; // Terminer ici pour les mouvements enclavés
+        }
+
+        // Pour les mouvements normaux, on vérifie avec la méthode `isValidInsertToken`
         if (isValidInsertToken(tokenToInsert, targetPos)) {
             board.insertToken(tokenToInsert, targetPos);
             currentPlayer.decreaseToken(tokenToInsert);
@@ -144,6 +156,7 @@ public class GameService {
             throw new IllegalArgumentException("Invalid token placement.");
         }
     }
+
 
     /**
      * Checks if the current move results in a win.
@@ -186,8 +199,6 @@ public class GameService {
                             validPositions.add(currentPos);
                         }
                         break;
-                    } else if (!(board.getPawnAt(currentPos) instanceof Token)) {
-                        break;
                     } else {
                         encounteredObstacle = true;
                     }
@@ -221,22 +232,33 @@ public class GameService {
         Totem lastMovedTotem = board.getLastMovedTotem();
 
         Symbol requiredSymbol = lastMovedTotem.getSymbol();
-        Token tokenToInsert = currentPlayer.getNbTokens().stream()
-                .filter(token -> token.getSymbol().equals(requiredSymbol))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No tokens of symbol '" + requiredSymbol + "' available."));
+        boolean isEnclaveMove = board.isEnclave(board.whereIsTotem(lastMovedTotem));
 
         for (int x = 0; x < board.getGridCopy().length; x++) {
             for (int y = 0; y < board.getGridCopy()[0].length; y++) {
                 Position targetPosition = new Position(x, y);
-                try {
-                    if (isValidInsertToken(tokenToInsert, targetPosition)) {
+
+                if (isEnclaveMove) {
+                    // Si le totem est enclavé, toutes les cases libres sont valides
+                    if (board.isEmpty(targetPosition)) {
                         validPositions.add(targetPosition);
                     }
-                } catch (IllegalArgumentException ignored) {
+                } else {
+                    // Vérification normale pour les mouvements standards
+                    try {
+                        Token tokenToInsert = currentPlayer.getNbTokens().stream()
+                                .filter(token -> token.getSymbol().equals(requiredSymbol))
+                                .findFirst()
+                                .orElseThrow();
+                        if (isValidInsertToken(tokenToInsert, targetPosition)) {
+                            validPositions.add(targetPosition);
+                        }
+                    } catch (IllegalArgumentException ignored) {
+                    }
                 }
             }
         }
         return validPositions;
     }
+
 }

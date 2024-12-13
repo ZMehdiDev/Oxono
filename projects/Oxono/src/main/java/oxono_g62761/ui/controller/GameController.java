@@ -31,7 +31,6 @@ public class GameController {
         startTurn(); // Begin the first turn
     }
 
-    int cpt = 0;
     private void attachEventHandlers() {
         gameView.setOnCellClicked((row, col, event) -> {
             if (modelFacade.getCurrentPlayer().isHuman()) {
@@ -40,26 +39,33 @@ public class GameController {
         });
 
         gameView.getUndoButton().setOnAction(event -> {
-            if (cpt%2 == 0) {
+            modelFacade.switchPlayer();
+            try {
+                modelFacade.undoAction();
+                modelFacade.undoAction();
                 modelFacade.switchPlayer();
+                modelFacade.undoAction();
+                modelFacade.undoAction();
+                gameView.addMessage("Action undone.");
                 updateView();
+            }catch (IllegalArgumentException e){
+                gameView.addMessage(e.getMessage());
             }
-            cpt++;
-            modelFacade.undoAction();
-            gameView.addMessage("Action undone.");
-            updateView();
         });
 
         gameView.getRedoButton().setOnAction(event -> {
-            modelFacade.switchPlayer();
-            updateView();
-            modelFacade.redoAction();
-            if (cpt%2 == 1){
+            try {
+                updateView();
+                modelFacade.redoAction();
+                modelFacade.redoAction();
                 modelFacade.switchPlayer();
+                modelFacade.redoAction();
+                modelFacade.redoAction();
+                modelFacade.switchPlayer();
+                gameView.addMessage("Action redone.");
+            }catch (IllegalArgumentException e){
+                gameView.addMessage(e.getMessage());
             }
-            cpt++;
-            gameView.addMessage("Action redone.");
-            updateView();
         });
 
         gameView.getQuitButton().setOnAction(event -> {
@@ -182,6 +188,7 @@ public class GameController {
             } else {
                 modelFacade.switchPlayer();
                 startTurn();
+                updateView();
             }
         } else {
             gameView.showError("Invalid token placement. Please select a valid position.");
