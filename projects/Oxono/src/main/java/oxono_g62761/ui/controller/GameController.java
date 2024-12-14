@@ -8,6 +8,7 @@ import oxono_g62761.model.facade.ModelFacade;
 import oxono_g62761.model.strategy.Strategy;
 import oxono_g62761.ui.view.GameView;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -18,6 +19,9 @@ public class GameController {
     private Totem selectedTotem;
     private boolean isPlacementPhase = false;
     private final Strategy botStrategy;
+    private int actionDo = 0;
+    private boolean isBotTurn = false;
+
     private final Consumer<Void> onReturnToRulesView; // Callback for returning to RulesView
 
     public GameController(ModelFacade modelFacade, GameView gameView, Strategy botStrategy, Consumer<Void> onReturnToRulesView) {
@@ -25,6 +29,7 @@ public class GameController {
         this.gameView = gameView;
         this.botStrategy = botStrategy;
         this.onReturnToRulesView = onReturnToRulesView;
+        this.modelFacade.addObserver(gameView);
 
         updateView(); // Initialize the view with the current game state
         attachEventHandlers(); // Attach event listeners
@@ -39,32 +44,50 @@ public class GameController {
         });
 
         gameView.getUndoButton().setOnAction(event -> {
-            modelFacade.switchPlayer();
+            if ((actionDo == 0 )|| selectedTotem != null || isPlacementPhase) {
+                gameView.addMessage("Undo is not available at the start of the game or during a placement phase.");
+                return;
+            }
             try {
-                modelFacade.undoAction();
-                modelFacade.undoAction();
                 modelFacade.switchPlayer();
                 modelFacade.undoAction();
                 modelFacade.undoAction();
+                actionDo -= 2; // Décrémente pour deux actions
+                modelFacade.switchPlayer();
+                modelFacade.undoAction();
+                modelFacade.undoAction();
+                actionDo -= 2; // Décrémente pour deux actions du bot
+                List<Token> pinkTokens = modelFacade.getPlayerTokens(modelFacade.getPlayerPink());
+                List<Token> blackTokens = modelFacade.getPlayerTokens(modelFacade.getPlayerBlack());
+                gameView.updateTokenStacks(pinkTokens, blackTokens);
                 gameView.addMessage("Action undone.");
                 updateView();
-            }catch (IllegalArgumentException e){
-                gameView.addMessage(e.getMessage());
+            } catch (IllegalArgumentException e) {
+                gameView.addMessage("No actions to undo: " + e.getMessage());
             }
         });
 
         gameView.getRedoButton().setOnAction(event -> {
+            if (selectedTotem != null || isPlacementPhase) {
+                gameView.addMessage("Redo is not available at the start of the game or during a placement phase.");
+                return;
+            }
             try {
-                updateView();
                 modelFacade.redoAction();
                 modelFacade.redoAction();
+                actionDo += 2; // Incrémente pour deux actions du bot
                 modelFacade.switchPlayer();
                 modelFacade.redoAction();
                 modelFacade.redoAction();
+                actionDo += 2; // Incrémente pour deux actions du joueur
                 modelFacade.switchPlayer();
+                List<Token> pinkTokens = modelFacade.getPlayerTokens(modelFacade.getPlayerPink());
+                List<Token> blackTokens = modelFacade.getPlayerTokens(modelFacade.getPlayerBlack());
+                gameView.updateTokenStacks(pinkTokens, blackTokens);
                 gameView.addMessage("Action redone.");
-            }catch (IllegalArgumentException e){
-                gameView.addMessage(e.getMessage());
+                updateView();
+            } catch (IllegalArgumentException e) {
+                gameView.addMessage("No actions to redo: " + e.getMessage());
             }
         });
 
@@ -85,6 +108,10 @@ public class GameController {
     }
 
     private void executeBotTurn() {
+        isBotTurn = true;
+        gameView.getUndoButton().setDisable(true);
+        gameView.getRedoButton().setDisable(true);
+
         new Thread(() -> {
             try {
                 Thread.sleep(500);
@@ -92,6 +119,7 @@ public class GameController {
                 Totem totem = botStrategy.chooseTotem();
                 Position movePos = botStrategy.chooseTotemPosition(totem);
                 modelFacade.moveTotem(totem, movePos);
+                ++actionDo;
 
                 Platform.runLater(() -> {
                     gameView.addMessage("Bot moved totem to position: " + movePos);
@@ -102,17 +130,29 @@ public class GameController {
 
                 Position tokenPos = botStrategy.chooseTokenPosition();
                 modelFacade.insertToken(tokenPos);
+                ++actionDo;
 
                 Platform.runLater(() -> {
                     gameView.addMessage("Bot placed token at position: " + tokenPos);
+
+                    // Mets à jour les piles visuelles après l'action du bot
+                    List<Token> pinkTokens = modelFacade.getPlayerTokens(modelFacade.getPlayerPink());
+                    List<Token> blackTokens = modelFacade.getPlayerTokens(modelFacade.getPlayerBlack());
+                    gameView.updateTokenStacks(pinkTokens, blackTokens);
+
+
                     updateView();
 
                     if (modelFacade.checkWin(tokenPos)) {
                         showWinnerAlert("Bot");
                     } else {
                         modelFacade.switchPlayer();
+                        updateView();
                         startTurn();
                     }
+                gameView.getUndoButton().setDisable(false);
+                    gameView.getRedoButton().setDisable(false);
+                    isBotTurn = false;
                 });
 
             } catch (Exception e) {
@@ -163,6 +203,7 @@ public class GameController {
         List<Position> goodPos = getGoodTotemPos(selectedTotem);
         if (goodPos.contains(position)) {
             modelFacade.moveTotem(selectedTotem, position);
+            ++actionDo;
             selectedTotem = null;
             gameView.addMessage("Totem moved successfully. Now place one of your tokens.");
             updateView();
@@ -178,32 +219,57 @@ public class GameController {
 
     private void handleTokenPlacement(Position position) {
         if (modelFacade.getValidInsertPos().contains(position)) {
-            modelFacade.insertToken(position);
+            modelFacade.insertToken(position); // Place le jeton
+            ++actionDo;
+
+            // Mets à jour les informations des jetons restants
+            List<Token> pinkTokens = modelFacade.getPlayerTokens(modelFacade.getPlayerPink());
+            List<Token> blackTokens = modelFacade.getPlayerTokens(modelFacade.getPlayerBlack());
+            gameView.updateTokenStacks(pinkTokens, blackTokens);
+
             gameView.addMessage("Token placed at position: " + position);
 
-            updateView();
-
+            // Vérifie si le joueur a gagné
             if (modelFacade.checkWin(position)) {
                 showWinnerAlert("Player " + modelFacade.getCurrentPlayer().getColor());
             } else {
+                // Passe au joueur suivant immédiatement après le placement
                 modelFacade.switchPlayer();
+                updateView(); // Met à jour l'interface avec le joueur courant
+
+                // Démarrer un nouveau tour pour l'autre joueur
                 startTurn();
-                updateView();
             }
         } else {
             gameView.showError("Invalid token placement. Please select a valid position.");
         }
     }
 
+
+
     private void updateView() {
-        List<Integer> currentPlayerTokens = getPlayerTokens(modelFacade.getCurrentPlayer());
+        Player currentPlayer = modelFacade.getCurrentPlayer();
+        Player pinkPlayer = modelFacade.getPlayerPink();
+        Player blackPlayer = modelFacade.getPlayerBlack();
+
+        List<Token> pinkTokens = modelFacade.getPlayerTokens(pinkPlayer);
+        List<Token> blackTokens = modelFacade.getPlayerTokens(blackPlayer);
+
+        // Met à jour l'état de la grille et les informations des joueurs
         gameView.updateBoard(modelFacade.getBoardState());
         gameView.updatePlayerInfo(
-                modelFacade.getCurrentPlayer().getColor(),
-                currentPlayerTokens.get(0),
-                currentPlayerTokens.get(1)
+                currentPlayer.getColor(),
+                pinkTokens.size(),
+                blackTokens.size()
         );
+
+        // Met à jour les piles de jetons visuelles
+        gameView.updateTokenStacks(pinkTokens, blackTokens);
     }
+
+
+
+
 
     private List<Integer> getPlayerTokens(Player player) {
         int xTokens = 0;
@@ -258,6 +324,7 @@ public class GameController {
     private void returnToRulesView() {
         Platform.runLater(() -> onReturnToRulesView.accept(null));
     }
+
 
 
 }

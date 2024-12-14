@@ -475,4 +475,6 @@ public class Board{
         }
         grid[pos.x()][pos.y()] = null; // Enlève le token de la position
     }
+
+
 }

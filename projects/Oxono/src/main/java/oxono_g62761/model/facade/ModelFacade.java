@@ -209,5 +209,16 @@ public class ModelFacade implements Observable {
         board.getOtherPlayer().setStrategy(strategy);
     }
 
+    public List<Token> getPlayerTokens(Player player){
+        return player.getNbTokens();
+    }
+
+    public Player getPlayerPink(){
+        return board.getPlayerPink();
+    }
+    public Player getPlayerBlack(){
+        return board.getPlayerBlack();
+    }
+
 
 }
