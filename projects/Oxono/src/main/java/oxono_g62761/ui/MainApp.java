@@ -25,13 +25,11 @@ public class MainApp extends Application {
      * Displays the rules view for the game.
      */
     public void showRulesView() {
-        // Toujours créer une nouvelle instance de RulesView
         RulesView rulesView = new RulesView();
 
-        // Crée un nouveau RulesController avec une référence au callback
         RulesController rulesController = new RulesController(rulesView, unused -> {
             int boardSize = rulesView.getSelectedBoardSize();
-            showGameView(boardSize); // Lance une nouvelle partie
+            showGameView(boardSize); 
         });
 
         Scene rulesScene = new Scene(rulesView.getView());
