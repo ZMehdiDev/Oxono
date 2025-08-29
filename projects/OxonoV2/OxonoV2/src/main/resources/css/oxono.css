@@ -1,0 +1,89 @@
+/* ------------------------------------------------------------------
+   OXONO – feuille de style complète
+   ------------------------------------------------------------------ */
+
+/* ---------- 1. Thème global & typo ---------- */
+@font-face {
+    font-family: "Poppins";
+    src: local("Poppins"), local("Poppins Regular");
+}
+
+.root{
+    -fx-font-family: "Poppins","Segoe UI",sans-serif;
+    -fx-background-color: linear-gradient(to bottom, #f2f2f7 0%, #e5e5ec 100%);
+}
+
+/* ---------- 2. Plateau et surbrillance ---------- */
+.board-rect{
+    -fx-fill: #f3e9d2;          /* beige clair */
+    -fx-stroke: #d1c6b7;
+    -fx-stroke-width: 1;
+}
+
+.highlight-rect{
+    -fx-fill: rgba(120,255,120,0.45);   /* vert translucide */
+    -fx-stroke-width: 0;
+}
+
+/* Cercles */
+.token-pink  { -fx-fill: #ff6fa3; }
+.token-black { -fx-fill: #333333; }
+.totem       { -fx-fill: #6ec5ff; }
+
+/* ---------- 3. Titres & infos ---------- */
+.app-title{
+    -fx-font-size: 32px;
+    -fx-font-weight: 700;
+    -fx-text-fill: #3c3c3c;
+    -fx-padding: 10 0 25 0;
+}
+
+.info-item  { -fx-font-weight: 600; }
+.info-value { -fx-font-weight: 400; }
+
+/* ---------- 4. Zone log agrandie ---------- */
+.log-area { -fx-pref-height: 260; }
+
+/* ---------- 5. Cartes & boutons ---------- */
+.card{
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-padding: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.12), 8, 0, 0, 2);
+}
+
+.primary-btn{
+    -fx-background-color: #6ec5ff;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+}
+
+.danger-btn{
+    -fx-background-color: #ff6fa3;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+}
+
+/* ---------- Menu ---------- */
+.menu-root{
+    -fx-alignment: CENTER;
+    -fx-spacing: 18;
+}
+
+.menu-label{
+    -fx-font-weight: 600;
+}
+
+.combo-box, .choice-box{
+    -fx-pref-width: 150;
+}
+
+.start-btn{
+    -fx-background-color: #6ec5ff;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-padding: 8 20;
+}
