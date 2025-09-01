@@ -194,12 +194,42 @@ public class OxonoGame implements GamePort{
         gameStarted = true;
         return moveStack.peek();
     }
+
+    /**
+     * Forcefully sets a totem’s position on the board (bypassing normal rules).
+     *
+     * This is mainly used for undo/redo logic or internal adjustments.
+     * After moving, it resets the "last totem moved" flag so no token
+     * can be placed right away. It also notifies observers that a totem
+     * has been moved, and logs the action to the console.
+     *
+     * @param s the symbol of the totem (X or O)
+     * @param p the new position to set
+     */
     private void forceSetTotemPosition(Symbol s, Position p) {
         board.getTotem(s).setPosition(p);
         lastTotemMovedSymbol = null;            // 🔒 après un undo de move, on ne peut PAS placer
         pcs.firePropertyChange(PROP_TOTEM_MOVED, null, p);
         System.out.println("[OBSERVER] totemMoved -> " + p);
     }
+
+    /**
+     * Undoes the last totem move, restoring the totem to its previous position.
+     *
+     * Safety checks:
+     * - The undo token must be a MoveTotemToken.
+     * - It must match the last action in the move stack.
+     * - It must correspond to the most recent sequence number.
+     *
+     * If all checks pass:
+     * - the totem is forcefully moved back to its previous position,
+     * - the move is removed from the stack,
+     * - the "last totem moved" flag is reset,
+     * - and the game phase is set to NEED_MOVE (waiting for a new totem move).
+     *
+     * @param t the undo token representing the move to revert
+     * @throws SecurityException if the undo request is invalid or not the latest action
+     */
     @Override
     public void undoMoveTotem(UndoToken t) {
         if (!(t instanceof MoveTotemToken tok) || moveStack.isEmpty() || t != moveStack.peek())
@@ -261,6 +291,25 @@ public class OxonoGame implements GamePort{
         return token;
     }
 
+    /**
+     * Reverts a previously placed token at a given position.
+     *
+     * Safety rules:
+     * - There must be a placement to undo (top of the placement stack).
+     * - The undo token must match this game, the exact position, and the exact token.
+     * - It must also be the most recent action (sequence check).
+     *
+     * On success:
+     * - removes the token from the board and notifies observers,
+     * - returns the token to its owner’s reserve,
+     * - updates the phase (back to NEED_PLACE if a move still exists, otherwise NEED_MOVE),
+     * - clears lastPlacedTokenPos,
+     * - and, if the game was marked over, it reopens the game and notifies observers.
+     *
+     * @param pos   board position of the token to remove
+     * @param token the exact token instance that was placed there
+     * @throws SecurityException if the undo token is invalid or not the latest action
+     */
     @Override
     public void removeToken(Position pos, Token token) {
         if (placeStack.isEmpty()) throw new SecurityException("No placement to undo");
@@ -277,7 +326,7 @@ public class OxonoGame implements GamePort{
         lastPlacedTokenPos = null;
         placeStack.pop();
 
-// on revient “après move” si un move est encore sur la pile
+        // on revient “après move” si un move est encore sur la pile
         if (!moveStack.isEmpty()) {
             lastTotemMovedSymbol = moveStack.peek().symbol();
             phase = Phase.NEED_PLACE;

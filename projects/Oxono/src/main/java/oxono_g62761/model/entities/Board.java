@@ -1,7 +1,6 @@
 package oxono_g62761.model.entities;
 
 import oxono_g62761.model.observer.Observable;
-import oxono_g62761.model.observer.Observer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +21,7 @@ public class Board{
     private final Player playerPink;
     private final Player playerBlack;
     private Player currentPlayer; // The current player
-    private Player otherPlayer;
+    private final Player otherPlayer;
     private final Totem totemX = new Totem(Symbol.X, ConsoleColors.CYAN);
     private final Totem totemO = new Totem(Symbol.O, ConsoleColors.CYAN);
     //==============================================================

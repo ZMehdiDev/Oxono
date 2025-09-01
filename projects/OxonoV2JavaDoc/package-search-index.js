@@ -1,0 +1,1 @@
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html"},{"l":"oxonoV2_g62761"},{"l":"oxonoV2_g62761.command"},{"l":"oxonoV2_g62761.console"},{"l":"oxonoV2_g62761.controller"},{"l":"oxonoV2_g62761.model.api"},{"l":"oxonoV2_g62761.model.core"},{"l":"oxonoV2_g62761.model.facade"},{"l":"oxonoV2_g62761.model.ia"},{"l":"oxonoV2_g62761.view"}];updateSearchResults();

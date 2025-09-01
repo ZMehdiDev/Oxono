@@ -15,6 +15,32 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import java.util.Map;
 
+/**
+ * Main JavaFX controller for an Oxono match.
+ *
+ * What it does (high-level):
+ * - Listens to the model (OxonoGame) via PropertyChangeListener and refreshes the UI accordingly.
+ * - Drives the turn flow with a simple state machine: SELECT_TOTEM → MOVE_TOTEM → PLACE_TOKEN.
+ * - Wires board clicks to game actions and shows highlights for valid moves/placements.
+ * - Orchestrates Undo/Redo using the Command pattern
+ *   (MoveTotemCommand, PlaceTokenCommand, TurnCommand, CommandManager).
+ * - Handles AI turns (random or level1 “don’t miss a winning move”) and keeps the UI responsive.
+ * - Manages end-of-game, resign, and small UX niceties (logs, popups, disabled buttons, etc.).
+ *
+ * Key ideas:
+ * - The controller never bypasses the facade rules: it asks the game what’s valid, then executes commands.
+ * - One full turn (move + place) is committed as a single TurnCommand to keep history clean.
+ * - AI tries a quick win first (LEVEL1), otherwise plays a legal random turn; simulations are rolled back safely.
+ * - View updates are centralized (redrawBoard, updateInfoView) and triggered by model notifications.
+ *
+ * Construction:
+ * - Instantiated with the view and initial settings (board size, mode, AI level).
+ * - Subscribes to model events, prepares controls, hooks cell listeners, draws initial totems,
+ *   and immediately plays if the AI starts.
+ *
+ * Lifecycle:
+ * - Call {@code dispose()} when leaving the scene to detach listeners and clear command history.
+ */
 public class GameController implements PropertyChangeListener {
 
 
@@ -24,8 +50,6 @@ public class GameController implements PropertyChangeListener {
     private Symbol   selectedSymbol   = null;
     private Position selectedTotemPos = null;
     private final StrategyLevel aiLevel;
-
-
     private boolean aborted = false;     // ← nouveau
     private final CommandManager commandManager = new CommandManager();
     private MoveTotemCommand pendingMoveCmd;   // stocke le move jusqu’à la fin du tour
@@ -55,6 +79,19 @@ public class GameController implements PropertyChangeListener {
     }
 
     //============ OBSERVER ============
+
+    /**
+     * Reacts to changes notified by the game model (observer pattern).
+     *
+     * Depending on the type of event received:
+     * - TOTEM_MOVED, TOKEN_PLACED, TOKEN_REMOVED → refreshes the board display.
+     * - TURN_CHANGED → updates the info panel (player, tokens left, etc.).
+     * - GAME_OVER → refreshes the board and updates the info panel to show the result.
+     *
+     * Also logs the event name to the console for debugging.
+     *
+     * @param evt the property change event triggered by the model
+     */
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         System.out.println("[CTRL] reçu " + evt.getPropertyName());
@@ -118,6 +155,16 @@ public class GameController implements PropertyChangeListener {
 
 
     //============ CELL MANAGEMENT ============
+    /**
+     * Attaches mouse click listeners to every cell of the board.
+     *
+     * For each cell (row, col):
+     * - grabs the corresponding StackPane from the board view,
+     * - binds a click handler that calls {@code onCellClicked(row, col)}.
+     *
+     * This way, any click on a cell is forwarded to the controller
+     * with the correct coordinates.
+     */
     private void addCellClickListeners() {
         int n = game.getBoardSize();
         for (int r = 0; r < n; r++)

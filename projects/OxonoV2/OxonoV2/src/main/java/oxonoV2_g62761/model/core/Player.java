@@ -9,10 +9,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+
+
 /**
- * Represents a player in the game (human or AI).
- * Stores tokens by symbol (X or O) in separate deques.
+ * Represents a player in the Oxono game.
+ * A player can be human or AI, and is always tied to one color (PINK or BLACK).
+ *
+ * Each player starts with 16 tokens: 8 X and 8 O, managed in separate piles (deques).
+ * The class handles:
+ * - keeping track of tokens,
+ * - adding/removing tokens when they’re played,
+ * - checking how many tokens are left,
+ * - and optionally delegating moves to an AI strategy.
+ *
+ * If a strategy is set, the player is considered AI-controlled and will choose moves
+ * automatically. Otherwise, the moves come from the human player.
  */
+
 public class Player {
 
     //============ ATTRIBUTES ============

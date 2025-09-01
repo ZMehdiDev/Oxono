@@ -9,6 +9,19 @@ import oxonoV2_g62761.model.core.Position;
 
 import java.util.Objects;
 
+/**
+ * JavaFX grid that draws and updates the Oxono board.
+ *
+ * What it handles:
+ * - Builds a square grid of clickable cells (StackPane with a styled Rectangle background).
+ * - Renders tokens and totems in a cell via {@code updateCell(row, col, symbol, color, isTotem)}.
+ * - Highlights valid target cells (green overlay) and clears them on demand.
+ * - Lets the controller retrieve any cell node with {@code getCellAt(row, col)} to attach handlers.
+ * Notes:
+ * - Coordinates are 0-based (row, col).
+ * - {@code updateCell} keeps the base background (index 0) and replaces content above it.
+ * - Highlight rectangles are stacked on top; {@code clearHighlights()} removes them safely.
+ */
 public class BoardView extends GridPane {
 
     private final int boardSize;

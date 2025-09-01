@@ -5,9 +5,37 @@ import oxonoV2_g62761.model.core.*;
 import java.util.*;
 
 /**
- * Strategy that always plays a winning move if one exists (X or O).
- * Otherwise, plays a random valid move with any symbol.
+ * Level-1 AI strategy for Oxono.
+ *
+ * Goal & vibe:
+ * - If there is a one-move win on the table, it will find it and play it (for X or O).
+ * - If not, it falls back to a safe random move.
+ *
+ * How it plays (high-level):
+ * 1) For each symbol (tries X then O):
+ *    - For every legal totem move (same row/column per rules, incl. enclave cases),
+ *      it simulates all legal token placements:
+ *        • Adjacent cells if the totem isn’t enclave at its target,
+ *        • Any free cell if it is enclave.
+ *    - It temporarily drops a “fake” token on each candidate cell,
+ *      checks victory on that cell, then rolls back.
+ *    - If any simulation wins, it returns that (totemTarget, tokenTarget) combo.
+ * 2) If no instant win exists:
+ *    - Picks a playable symbol at random,
+ *    - Delegates the actual move to {@code RandomStrategy}.
+ *
+ * Notes:
+ * - Non-destructive: all simulations move the totem and place/remove a token, then restore state.
+ * - Enclave logic respected (adjacent vs anywhere) exactly like the board rules.
+ * - Returns a 2-slot array: { totemTarget, tokenTarget }.
+ * - Time cost is fine for typical board sizes (it scans row/column targets and tests placements).
+ *
+ * Board API used (expected behavior):
+ * - {@code getTotem(symbol)}, {@code canMoveTotem(symbol, to)}, {@code isEnclave(pos)},
+ *   {@code getFreeAdjacent(pos)}, {@code isFree(pos)}, {@code placeToken(pos, token)},
+ *   {@code removeToken(pos)}, {@code checkVictory(pos)}, {@code getSize()}.
  */
+
 public class Level1Strategy implements MoveStrategy {
 
     private final Random rng = new Random();
@@ -90,9 +118,7 @@ public class Level1Strategy implements MoveStrategy {
     }
 
     private boolean hasAvailableToken(Board board, Symbol symbol, Color color) {
-        // Petite astuce : vérifie si le joueur a encore un totem valide et que des positions sont jouables
         Totem totem = board.getTotem(symbol);
-        if (totem == null) return false;
-        return true; // On suppose que le test sur tokenCount est fait dans Player
+        return totem != null;
     }
 }

@@ -6,12 +6,18 @@ import oxonoV2_g62761.model.core.Board;
 import oxonoV2_g62761.model.core.Color;
 
 public interface MoveStrategy {
+
     /**
-     * Choisit une position de totem et une position de jeton à placer
-     * @param board le plateau de jeu courant
-     * @param symbol le symbole du totem à jouer (X ou O)
-     * @param color la couleur du joueur (rose ou noir)
-     * @return un tableau de 2 positions : [posTotem, posToken]
+     * Strategy interface for AI players.
+     *
+     * Decides both:
+     * - where to move the chosen totem (X or O),
+     * - and where to place the token right after.
+     *
+     * @param board  current game board (read/write as needed by the strategy)
+     * @param symbol symbol of the totem to play (X or O)
+     * @param color  player color (PINK or BLACK)
+     * @return an array of two positions: [totemTarget, tokenTarget]
      */
     Position[] chooseMove(Board board, Symbol symbol, Color color);
 }

@@ -3,6 +3,27 @@ package oxonoV2_g62761.command;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
+/**
+ * Central manager for handling commands with Undo/Redo support.
+ *
+ * How it works:
+ * - Keeps two stacks:
+ *   • undoStack → stores executed commands,
+ *   • redoStack → stores undone commands.
+ * - Whenever a new command is executed, it’s added to the undoStack
+ *   and the redoStack is cleared.
+ * - Undo pops from undoStack, calls undo() on the command, and pushes it to redoStack.
+ * - Redo pops from redoStack, re-executes the command, and pushes it back to undoStack.
+ *
+ * Features:
+ * - Single-step undo/redo via {@code undo()} and {@code redo()}.
+ * - Multi-step undo/redo with {@code undo(n)} and {@code redo(n)}.
+ * - Quick checks: {@code canUndo()} and {@code canRedo()}.
+ * - {@code clear()} wipes both stacks (used e.g. when leaving a game).
+ *
+ * This class makes sure game actions can be undone/redone cleanly,
+ * without mixing the game logic into the controller or model.
+ */
 public class CommandManager {
 
     private final Deque<Command> undoStack = new ArrayDeque<>();

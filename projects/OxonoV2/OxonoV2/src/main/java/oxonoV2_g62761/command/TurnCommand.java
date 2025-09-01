@@ -3,6 +3,30 @@ package oxonoV2_g62761.command;
 import oxonoV2_g62761.model.api.GamePort;
 import java.util.Objects;
 
+
+/**
+ * Command that represents a full Oxono turn.
+ *
+ * Two flavors:
+ * - Full turn: move a totem, then place a token, then advance to next turn.
+ * - Move-only: just move a totem (used when no placement is possible).
+ *
+ * Execution flow:
+ * 1) Executes the move (but won’t re-execute it if it already ran).
+ * 2) If not move-only, executes the placement.
+ *    - If placement fails, it rolls back the move (only if this command applied it).
+ * 3) If the game isn’t over, calls {@code nextTurn()} and remembers it advanced.
+ *
+ * Undo flow:
+ * - If the command had advanced the turn, first call {@code previousTurn()}.
+ * - If not move-only, undo the placement.
+ * - Undo the move.
+ *
+ * Safety/consistency:
+ * - Transaction-like: placement failure restores the previous state.
+ * - {@code advancedTurn} ensures turn counters stay correct on undo.
+ * - Null-checks and factory method enforce correct construction (full vs move-only).
+ */
 public final class TurnCommand implements Command {
     private final GamePort game;
     private final MoveTotemCommand move;
@@ -34,7 +58,7 @@ public final class TurnCommand implements Command {
     public void execute() {
         boolean weAppliedMoveNow = false;
 
-        if (!move.isExecuted()) {        // ⚠️ ne rejoue pas si déjà exécuté
+        if (!move.isExecuted()) {        // ne rejoue pas si déjà exécuté
             move.execute();
             weAppliedMoveNow = true;
         }
@@ -44,7 +68,7 @@ public final class TurnCommand implements Command {
                 assert place != null;
                 place.execute();
             } catch (RuntimeException ex) {
-                if (weAppliedMoveNow) {  // ⚠️ rollback seulement si on l’a fait ici
+                if (weAppliedMoveNow) {  // rollback seulement si on l’a fait ici
                     move.undo();
                 }
                 throw ex;
